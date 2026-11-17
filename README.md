@@ -1,0 +1,22 @@
+# juego-miedo (nombre provisional)
+
+Juego de rol de terror para 5–10 jugadores: cada uno usa su celular (mano privada) y una TV muestra la mesa pública con narrador automático. Diseño en [docs/DISENO.md](docs/DISENO.md).
+
+## Estructura
+- `server/`: servidor autoritativo Node + TypeScript + Colyseus (puerto 2567).
+- `client/`: web (Vite + TS). `index.html` = celular, `tv.html` = TV (puerto 5173).
+
+## Correr en local
+```bash
+cd server && npm install && npm run dev
+cd client && npm install && npm run dev
+```
+1. En la PC/TV abrir `http://localhost:5173/tv.html` → muestra código y QR.
+2. Celulares en el mismo Wi-Fi escanean el QR (o abren `http://<IP-PC>:5173` y ponen el código).
+3. Si los celulares no conectan: permitir Node en el firewall de Windows (puertos 5173 y 2567).
+
+## Chequeo de tipos
+```bash
+cd server && npm run typecheck
+cd client && npm run typecheck
+```

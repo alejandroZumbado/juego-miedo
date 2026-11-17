@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Juego miedo · Jugador</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <main class="phone">
+    <form id="join">
+      <h1>Entrar a la mansión</h1>
+      <label>Código de sala <input id="code" maxlength="4" autocomplete="off" required /></label>
+      <label>Tu nombre <input id="name" maxlength="16" autocomplete="off" required /></label>
+      <button type="submit">Entrar</button>
+      <p id="join-error" class="error"></p>
+    </form>
+
+    <section id="game" hidden>
+      <p id="me" class="muted"></p>
+      <h2 id="zone"></h2>
+      <h3>Ir a</h3>
+      <div id="exits" class="buttons"></div>
+      <button id="search">Registrar la zona</button>
+      <p id="notice" class="notice"></p>
+      <h3>Inventario (solo tú lo ves)</h3>
+      <ul id="inventory"></ul>
+    </section>
+  </main>
+  <script type="module" src="/src/phone/main.ts"></script>
+</body>
+</html>

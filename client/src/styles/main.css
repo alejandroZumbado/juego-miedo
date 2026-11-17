@@ -1,0 +1,17 @@
+/* Placeholder look for the prototype; real 2D art comes in phase 5. */
+:root { color-scheme: dark; --bg: #0d0b10; --fg: #e8e2d6; --muted: #8a8292; --accent: #9b2c2c; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: Georgia, serif; }
+button { background: var(--accent); color: var(--fg); border: 0; padding: 0.8rem 1rem; font-size: 1rem; border-radius: 6px; }
+input { width: 100%; padding: 0.7rem; font-size: 1.1rem; margin-top: 0.3rem; }
+label { display: block; margin-bottom: 1rem; }
+.muted { color: var(--muted); }
+.error { color: #ff7a7a; }
+.notice { min-height: 1.5em; font-style: italic; }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.phone { max-width: 480px; margin: 0 auto; padding: 16px; }
+.tv { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; padding: 2rem; }
+.tv header { grid-column: 1 / -1; }
+.code { font-size: 2.5rem; letter-spacing: 0.3em; }
+.log-box { grid-column: 1 / -1; }
+.log-box li:first-child { font-size: 1.4rem; }

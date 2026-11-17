@@ -1,0 +1,28 @@
+// Plain-JSON mirrors of the server's PUBLIC schema (state.toJSON()).
+// Keep in sync with server/src/state.ts.
+
+export interface PlayerView {
+  name: string;
+  zone: string;
+  sanity: number;
+  connected: boolean;
+}
+
+export interface ZoneView {
+  name: string;
+  explored: boolean;
+  neighbors: string[];
+}
+
+export interface MansionView {
+  scenarioName: string;
+  players: Record<string, PlayerView>;
+  zones: Record<string, ZoneView>;
+  log: string[];
+}
+
+/** Mirror of server PrivateUpdate: only ever sent to its owner. */
+export interface PrivateUpdate {
+  inventario: string[];
+  aviso?: string;
+}

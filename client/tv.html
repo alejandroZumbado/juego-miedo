@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Juego miedo · TV</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <main class="tv">
+    <header>
+      <h1 id="scenario">Conectando…</h1>
+      <p id="status"></p>
+    </header>
+    <section class="join-box">
+      <p>Código: <strong id="code" class="code"></strong></p>
+      <canvas id="qr"></canvas>
+      <p id="join-url" class="muted"></p>
+    </section>
+    <section><h2>Jugadores</h2><ul id="players"></ul></section>
+    <section><h2>Mapa</h2><ul id="zones"></ul></section>
+    <section class="log-box"><h2>Narración</h2><ul id="log"></ul></section>
+  </main>
+  <script type="module" src="/src/tv/main.ts"></script>
+</body>
+</html>

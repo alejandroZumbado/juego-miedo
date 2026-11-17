@@ -1,0 +1,15 @@
+{
+  "id": "mansion-prueba",
+  "nombre": "Mansión de prueba",
+  "inicio": "vestibulo",
+  "zonas": [
+    { "id": "vestibulo", "nombre": "Vestíbulo", "vecinas": ["biblioteca", "comedor", "escalera"], "objetos": ["Vela gastada"] },
+    { "id": "biblioteca", "nombre": "Biblioteca", "vecinas": ["vestibulo", "estudio"], "objetos": ["Diario rasgado", "Lupa"] },
+    { "id": "estudio", "nombre": "Estudio", "vecinas": ["biblioteca"], "objetos": ["Llave oxidada"] },
+    { "id": "comedor", "nombre": "Comedor", "vecinas": ["vestibulo", "cocina"], "objetos": ["Cuchillo de plata"] },
+    { "id": "cocina", "nombre": "Cocina", "vecinas": ["comedor", "sotano"], "objetos": ["Sal", "Fósforos"] },
+    { "id": "sotano", "nombre": "Sótano", "vecinas": ["cocina"], "objetos": ["Medallón frío"] },
+    { "id": "escalera", "nombre": "Escalera", "vecinas": ["vestibulo", "atico"], "objetos": [] },
+    { "id": "atico", "nombre": "Ático", "vecinas": ["escalera"], "objetos": ["Muñeca sin ojos", "Carta sellada"] }
+  ]
+}
