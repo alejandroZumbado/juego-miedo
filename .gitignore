@@ -1,0 +1,7 @@
+# Local-only session docs (never pushed)
+INIT.md
+INIT_HISTORY.md
+
+node_modules/
+dist/
+.env
