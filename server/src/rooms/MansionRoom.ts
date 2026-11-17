@@ -8,6 +8,8 @@ const MAX_PLAYERS = 10;
 const MAX_LOG_LINES = 30;
 const MAX_NAME_LENGTH = 16;
 const CODE_ATTEMPTS = 10;
+// Long enough to unlock the phone, answer a message or reload the page.
+const RECONNECT_SECONDS = 120;
 
 type Role = "tv" | "player";
 
@@ -49,17 +51,39 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.joinPlayer(client, options.name);
   }
 
+  /**
+   * Unplanned disconnect (screen locked, Wi-Fi blip, page reload). Keep the seat
+   * and all data: phones drop constantly and losing the inventory ruins a game.
+   */
+  onDrop(client: Client): void {
+    const player = this.state.players.get(client.sessionId);
+    if (player) {
+      player.connected = false;
+      this.narrate(`${player.name} se desvanece entre las sombras…`);
+    }
+    // Same sessionId comes back on reconnect, so tvSessionId / players map stay valid.
+    this.allowReconnection(client, RECONNECT_SECONDS);
+  }
+
+  onReconnect(client: Client): void {
+    const player = this.state.players.get(client.sessionId);
+    if (!player) return;
+    player.connected = true;
+    this.narrate(`${player.name} reaparece.`);
+    // Private data is re-sent when the phone says "listo" (its handlers may be new after a reload).
+  }
+
+  /** Final leave: consented exit or reconnection window expired. */
   onLeave(client: Client): void {
     if (client.sessionId === this.tvSessionId) {
-      // Without the TV nobody narrates; for now the room keeps running so the
-      // TV can be added back later (reconnection = next step).
+      // Room keeps running so phones don't lose progress; a TV that comes back
+      // late (after the window) has to create a new room for now.
       this.tvSessionId = null;
       this.narrate("La pantalla principal se desconectó.");
       return;
     }
     const player = this.state.players.get(client.sessionId);
     if (!player) return;
-    // Prototype: leaving drops the player and their items (no reconnection yet).
     this.narrate(`${player.name} abandona la mansión.`);
     this.state.players.delete(client.sessionId);
     this.hidden.removePlayer(client.sessionId);

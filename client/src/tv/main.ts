@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { createGameClient, errorMessage } from "../shared/net.ts";
 import { byId, el } from "../shared/dom.ts";
+import { SavedSession } from "../shared/session.ts";
 import type { MansionView } from "../shared/types.ts";
 
 // Injected by vite.config.ts: the TV is often opened as localhost, which a phone can't reach.
@@ -8,12 +9,22 @@ declare const __LAN_HOST__: string;
 
 const status = byId("status");
 
+const session = new SavedSession("juego-miedo:tv");
+
 async function start(): Promise<void> {
   try {
-    const room = await createGameClient().create("mansion", { role: "tv" });
+    const client = createGameClient();
+    // Reloading the TV must NOT create a new room: phones would be stranded in the old one.
+    const room = (await session.resume(client)) ?? (await client.create("mansion", { role: "tv" }));
+    session.track(room);
     await showJoinInfo(room.roomId);
     room.onStateChange((state) => render(state.toJSON() as MansionView));
-    room.onLeave(() => (status.textContent = "Conexión con el servidor perdida. Recarga la página."));
+    room.onDrop(() => (status.textContent = "Conexión perdida. Reconectando…"));
+    room.onReconnect(() => (status.textContent = ""));
+    room.onLeave(() => {
+      session.clear();
+      status.textContent = "Se perdió la sala. Recarga la página para crear una nueva.";
+    });
   } catch (err) {
     status.textContent = `Error: ${errorMessage(err)}`;
   }
@@ -32,7 +43,11 @@ function render(view: MansionView): void {
 
   byId("players").replaceChildren(
     ...Object.values(view.players).map((p) =>
-      el("li", `${p.name} — ${view.zones[p.zone]?.name ?? p.zone} — Cordura ${p.sanity}`),
+      el(
+        "li",
+        `${p.name} — ${view.zones[p.zone]?.name ?? p.zone} — Cordura ${p.sanity}${p.connected ? "" : " (desconectado)"}`,
+        p.connected ? "" : "muted",
+      ),
     ),
   );
 
