@@ -9,6 +9,8 @@ export const PlayerState = schema({
   zone: t.string(),
   sanity: t.uint8(),
   connected: t.boolean(),
+  // Public on purpose: the TV shows WHO already chose, never WHAT (choice lives server-side).
+  hasChosen: t.boolean(),
 }, "PlayerState");
 export type PlayerState = SchemaType<typeof PlayerState>;
 
@@ -20,8 +22,18 @@ export const ZoneState = schema({
 }, "ZoneState");
 export type ZoneState = SchemaType<typeof ZoneState>;
 
+/**
+ * Round flow (mixed pace): "espera" (lobby) → "eligiendo" (secret choices, timed)
+ * → "resolviendo" (all actions applied at once, narrated) → next "eligiendo".
+ * Real-time minigames will interrupt this loop in a later phase.
+ */
+export type Phase = "espera" | "eligiendo" | "resolviendo";
+
 export const MansionState = schema({
   scenarioName: t.string(),
+  phase: t.string(),
+  round: t.uint16(),
+  secondsLeft: t.uint8(),
   players: t.map(PlayerState),
   zones: t.map(ZoneState),
   // Narration feed for the TV: describes WHAT people do, never the outcome.

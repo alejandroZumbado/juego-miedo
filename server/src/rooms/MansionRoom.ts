@@ -3,6 +3,8 @@ import { MansionState, PlayerState, ZoneState } from "../state.ts";
 import { loadScenario, type Scenario, type ZoneDef } from "../game/scenario.ts";
 import { HiddenState } from "../game/hiddenState.ts";
 import { generateRoomCode } from "../game/roomCode.ts";
+import { parseAction, shuffled, type PlannedAction } from "../game/actions.ts";
+import { RoundController } from "../game/roundController.ts";
 
 const MAX_PLAYERS = 10;
 const MAX_LOG_LINES = 30;
@@ -10,18 +12,30 @@ const MAX_NAME_LENGTH = 16;
 const CODE_ATTEMPTS = 10;
 // Long enough to unlock the phone, answer a message or reload the page.
 const RECONNECT_SECONDS = 120;
+// Round length is a TV option (?ronda=60) until we settle on a value from playtests.
+const DEFAULT_ROUND_SECONDS = 45;
+const MIN_ROUND_SECONDS = 15;
+const MAX_ROUND_SECONDS = 180;
+const RESOLVE_SECONDS = 4;
 
 type Role = "tv" | "player";
 
 /** Private payload sent only to one phone. */
 export interface PrivateUpdate {
   inventario: readonly string[];
+  // Current secret plan, so a reloaded phone still shows what it picked.
+  eleccion?: string;
   aviso?: string;
+}
+
+interface CreateOptions {
+  segundosRonda?: unknown;
 }
 
 /**
  * One game session. The TV creates it and narrates; phones join by code.
- * Server is authoritative: clients only send intents ("mover", "buscar").
+ * Server is authoritative: phones only send secret intents ("elegir"); the
+ * RoundController decides when they are applied.
  */
 export class MansionRoom extends Room<{ state: MansionState }> {
   // 10 players + 1 TV.
@@ -32,18 +46,29 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   private scenario!: Scenario;
   private hidden!: HiddenState;
   private tvSessionId: string | null = null;
+  private rounds!: RoundController;
 
-  async onCreate(): Promise<void> {
+  async onCreate(options: CreateOptions = {}): Promise<void> {
     this.roomId = await this.uniqueRoomCode();
     this.scenario = loadScenario();
     this.hidden = new HiddenState(this.scenario);
     this.setState(this.buildInitialState());
+    this.rounds = new RoundController(
+      this.clock,
+      this.state,
+      { choosingSeconds: roundSeconds(options.segundosRonda), resolvingSeconds: RESOLVE_SECONDS },
+      () => this.resolveRound(),
+    );
 
-    this.onMessage("mover", (client, message: unknown) => this.handleMove(client, message));
-    this.onMessage("buscar", (client) => this.handleSearch(client));
+    this.onMessage("empezar", (client) => this.handleStart(client));
+    this.onMessage("elegir", (client, message: unknown) => this.handleChoice(client, message));
     this.onMessage("listo", (client) => {
       if (this.state.players.has(client.sessionId)) this.sendPrivate(client);
     });
+  }
+
+  onDispose(): void {
+    this.rounds.dispose();
   }
 
   onJoin(client: Client, options: { role?: Role; name?: unknown } = {}): void {
@@ -63,6 +88,8 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     }
     // Same sessionId comes back on reconnect, so tvSessionId / players map stay valid.
     this.allowReconnection(client, RECONNECT_SECONDS);
+    // The rest may all have chosen already: don't make them wait for a dead phone.
+    this.rounds.checkEarlyFinish();
   }
 
   onReconnect(client: Client): void {
@@ -87,6 +114,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.narrate(`${player.name} abandona la mansión.`);
     this.state.players.delete(client.sessionId);
     this.hidden.removePlayer(client.sessionId);
+    this.rounds.checkEarlyFinish();
   }
 
   // ---------- join ----------
@@ -107,6 +135,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     player.zone = this.scenario.inicio;
     player.sanity = 100;
     player.connected = true;
+    player.hasChosen = false;
     this.state.players.set(client.sessionId, player);
     this.hidden.addPlayer(client.sessionId);
 
@@ -115,30 +144,69 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.narrate(`${name} cruza la puerta de la mansión.`);
   }
 
-  // ---------- actions ----------
+  // ---------- turns ----------
 
-  private handleMove(client: Client, message: unknown): void {
-    const player = this.state.players.get(client.sessionId);
-    if (!player) return;
-    const target = (message as { zona?: unknown } | null)?.zona;
-    const current = this.zoneDef(player.zone);
-    // Validate on the server: a tampered client could ask to teleport anywhere.
-    if (typeof target !== "string" || !current?.vecinas.includes(target)) {
-      return this.sendPrivate(client, "No puedes ir ahí desde aquí.");
-    }
-    player.zone = target;
-    const zone = this.state.zones.get(target);
-    if (zone) zone.explored = true;
-    this.narrate(`${player.name} entra en ${zone?.name ?? target}.`);
+  private handleStart(client: Client): void {
+    // Only the TV organizes the game (automatic narrator, no player "director").
+    if (client.sessionId !== this.tvSessionId) return;
+    if (this.state.players.size === 0) return this.narrate("Aún no ha llegado nadie a la mansión.");
+    if (this.rounds.start()) this.narrate("Las puertas se cierran tras ustedes. Empieza la noche.");
   }
 
-  private handleSearch(client: Client): void {
+  private handleChoice(client: Client, message: unknown): void {
     const player = this.state.players.get(client.sessionId);
     if (!player) return;
-    const item = this.hidden.searchZone(client.sessionId, player.zone);
+    if (this.state.phase !== "eligiendo") return this.sendPrivate(client, "Espera a la siguiente ronda.");
+    const parsed = parseAction(message, this.zoneDef(player.zone));
+    if (!parsed.ok) return this.sendPrivate(client, parsed.error);
+
+    this.hidden.setChoice(client.sessionId, parsed.action);
+    player.hasChosen = true;
+    this.sendPrivate(client);
+    this.rounds.checkEarlyFinish();
+  }
+
+  /** Applies every plan at once, in random order (fair when two search the same zone). */
+  private resolveRound(): void {
+    this.narrate(`— Ronda ${this.state.round} —`);
+    const results = new Map<string, string>();
+    for (const sessionId of shuffled([...this.state.players.keys()])) {
+      results.set(sessionId, this.applyAction(sessionId, this.hidden.takeChoice(sessionId)));
+    }
+    for (const client of this.clients) {
+      const result = results.get(client.sessionId);
+      if (result) this.sendPrivate(client, result);
+    }
+  }
+
+  /** @returns the private result line for that player's phone. */
+  private applyAction(sessionId: string, action: PlannedAction): string {
+    const player = this.state.players.get(sessionId);
+    if (!player) return "";
+    switch (action.tipo) {
+      case "mover":
+        return this.applyMove(player, action.zona);
+      case "buscar":
+        return this.applySearch(sessionId, player);
+      case "esperar":
+        this.narrate(`${player.name} se queda inmóvil, escuchando.`);
+        return "Esperas en silencio.";
+    }
+  }
+
+  private applyMove(player: PlayerState, zoneId: string): string {
+    player.zone = zoneId;
+    const zone = this.state.zones.get(zoneId);
+    if (zone) zone.explored = true;
+    this.narrate(`${player.name} entra en ${zone?.name ?? zoneId}.`);
+    return `Llegas a ${zone?.name ?? zoneId}.`;
+  }
+
+  private applySearch(sessionId: string, player: PlayerState): string {
+    const item = this.hidden.searchZone(sessionId, player.zone);
     // Public line says WHAT happened, never the result (core design rule).
     this.narrate(`${player.name} registra ${this.state.zones.get(player.zone)?.name ?? "la zona"}…`);
-    this.sendPrivate(client, item ? `Encontraste: ${item}` : "No encuentras nada.");
+    return item ? `Encontraste: ${item}` : "No encuentras nada.";
   }
 
   // ---------- helpers ----------
@@ -166,8 +234,18 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   }
 
   private sendPrivate(client: Client, aviso?: string): void {
-    const payload: PrivateUpdate = { inventario: this.hidden.inventoryOf(client.sessionId), aviso };
+    const choice = this.hidden.choiceOf(client.sessionId);
+    const payload: PrivateUpdate = {
+      inventario: this.hidden.inventoryOf(client.sessionId),
+      eleccion: choice ? this.describeChoice(choice) : undefined,
+      aviso,
+    };
     client.send("privado", payload);
+  }
+
+  private describeChoice(action: PlannedAction): string {
+    if (action.tipo === "mover") return `Ir a ${this.state.zones.get(action.zona)?.name ?? action.zona}`;
+    return action.tipo === "buscar" ? "Registrar la zona" : "Esperar";
   }
 
   /**
@@ -182,4 +260,11 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     }
     throw new Error("No se pudo generar un código de sala libre.");
   }
+}
+
+/** Clamps the TV's requested round length; garbage input falls back to the default. */
+function roundSeconds(raw: unknown): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return DEFAULT_ROUND_SECONDS;
+  return Math.min(MAX_ROUND_SECONDS, Math.max(MIN_ROUND_SECONDS, Math.round(n)));
 }

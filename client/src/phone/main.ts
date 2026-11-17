@@ -3,7 +3,8 @@ import { createGameClient, errorMessage } from "../shared/net.ts";
 import { byId, el } from "../shared/dom.ts";
 import { SavedSession } from "../shared/session.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
-import type { MansionView, PrivateUpdate } from "../shared/types.ts";
+import { phaseLabel } from "../shared/phase.ts";
+import type { ChoiceMessage, MansionView, PrivateUpdate } from "../shared/types.ts";
 
 const joinForm = byId<HTMLFormElement>("join");
 const codeInput = byId<HTMLInputElement>("code");
@@ -47,7 +48,9 @@ function startGame(room: Room): void {
 
   room.onStateChange((state) => renderPublic(room, state.toJSON() as MansionView));
   room.onMessage("privado", (payload: PrivateUpdate) => renderPrivate(payload));
-  byId("search").onclick = () => room.send("buscar");
+  const choose = (choice: ChoiceMessage) => room.send("elegir", choice);
+  byId("search").onclick = () => choose({ tipo: "buscar" });
+  byId("wait").onclick = () => choose({ tipo: "esperar" });
 
   room.onDrop(() => (connection.textContent = "Conexión perdida. Reconectando…"));
   room.onReconnect(() => {
@@ -72,18 +75,23 @@ function renderPublic(room: Room, view: MansionView): void {
   const zone = view.zones[me.zone];
   byId("me").textContent = `${me.name} · Cordura ${me.sanity}`;
   byId("zone").textContent = zone?.name ?? me.zone;
+  byId("phase").textContent = phaseLabel(view);
 
   byId("exits").replaceChildren(
     ...(zone?.neighbors ?? []).map((id) => {
       const button = el("button", view.zones[id]?.name ?? id);
-      button.addEventListener("click", () => room.send("mover", { zona: id }));
+      button.addEventListener("click", () => room.send("elegir", { tipo: "mover", zona: id } satisfies ChoiceMessage));
       return button;
     }),
   );
+  // Buttons only work while choosing; the server rejects anything else anyway.
+  const canChoose = view.phase === "eligiendo";
+  for (const button of byId("actions").querySelectorAll("button")) button.disabled = !canChoose;
 }
 
 function renderPrivate(payload: PrivateUpdate): void {
   byId("notice").textContent = payload.aviso ?? "";
+  byId("choice").textContent = payload.eleccion ? `Tu plan: ${payload.eleccion} (puedes cambiarlo)` : "";
   byId("inventory").replaceChildren(
     ...(payload.inventario.length ? payload.inventario.map((item) => el("li", item)) : [el("li", "(vacío)", "muted")]),
   );

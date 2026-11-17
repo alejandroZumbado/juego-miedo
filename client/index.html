@@ -19,10 +19,17 @@
     <section id="game" hidden>
       <p id="conn" class="error"></p>
       <p id="me" class="muted"></p>
+      <p id="phase" class="phase"></p>
       <h2 id="zone"></h2>
-      <h3>Ir a</h3>
-      <div id="exits" class="buttons"></div>
-      <button id="search">Registrar la zona</button>
+      <div id="actions">
+        <h3>Ir a</h3>
+        <div id="exits" class="buttons"></div>
+        <div class="buttons">
+          <button id="search">Registrar la zona</button>
+          <button id="wait" class="secondary">Esperar</button>
+        </div>
+      </div>
+      <p id="choice" class="choice"></p>
       <p id="notice" class="notice"></p>
       <h3>Inventario (solo tú lo ves)</h3>
       <ul id="inventory"></ul>
