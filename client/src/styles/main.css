@@ -1,22 +1,52 @@
 /* Placeholder look for the prototype; real 2D art comes in phase 5. */
-:root { color-scheme: dark; --bg: #0d0b10; --fg: #e8e2d6; --muted: #8a8292; --accent: #9b2c2c; }
+:root {
+  color-scheme: dark;
+  --bg: #0d0b10; --fg: #e8e2d6; --muted: #8a8292; --accent: #9b2c2c;
+  /* WCAG 2.5.8 min 24px; 44px on touch (players use phones). */
+  --target-size: 24px;
+}
+@media (pointer: coarse) { :root { --target-size: 44px; } }
+
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: Georgia, serif; }
-button { background: var(--accent); color: var(--fg); border: 0; padding: 0.8rem 1rem; font-size: 1rem; border-radius: 6px; }
+/* overscroll-behavior: a stray pull-down would reload mid-game (resume works, but it's a jarring 2-3 s). */
+html, body { overscroll-behavior: none; }
+body {
+  margin: 0; min-block-size: 100dvh;
+  background: var(--bg); color: var(--fg); font-family: Georgia, serif;
+  overflow-wrap: break-word;
+}
+h1, h2, h3 { text-wrap: balance; }
+
+button {
+  background: var(--accent); color: var(--fg); border: 0; padding: 0.8rem 1rem; font-size: 1rem; border-radius: 6px;
+  /* manipulation: no double-tap zoom, so fast repeated taps register as taps. */
+  touch-action: manipulation;
+}
+:where(button, input) { min-block-size: var(--target-size); min-inline-size: var(--target-size); }
+:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+button.secondary { background: #3a3340; }
+button:disabled { opacity: 0.4; }
+
 input { width: 100%; padding: 0.7rem; font-size: 1.1rem; margin-top: 0.3rem; }
+/* :user-invalid = only after the player touched the field, never on page load. */
+input:user-invalid { outline: 2px solid #ff7a7a; }
 label { display: block; margin-bottom: 1rem; }
+
 .muted { color: var(--muted); }
 .error { color: #ff7a7a; }
 .notice { min-height: 1.5em; font-style: italic; }
 .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
-.phone { max-width: 480px; margin: 0 auto; padding: 16px; }
+/* viewport-fit=cover in index.html: keep content clear of notches and the gesture bar. */
+.phone {
+  max-width: 480px; margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
 .tv { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; padding: 2rem; }
 .tv header { grid-column: 1 / -1; }
 .code { font-size: 2.5rem; letter-spacing: 0.3em; }
 .log-box { grid-column: 1 / -1; }
 .log-box li:first-child { font-size: 1.4rem; }
-button.secondary { background: #3a3340; }
-button:disabled { opacity: 0.4; }
 .phase { font-size: 1.1rem; color: var(--muted); }
 .choice { font-weight: bold; min-height: 1.5em; }
 .chosen { color: #7ccf8a; }

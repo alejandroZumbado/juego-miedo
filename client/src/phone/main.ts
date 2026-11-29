@@ -10,6 +10,7 @@ const joinForm = byId<HTMLFormElement>("join");
 const codeInput = byId<HTMLInputElement>("code");
 const nameInput = byId<HTMLInputElement>("name");
 const joinError = byId("join-error");
+const joinSubmit = byId<HTMLButtonElement>("join-submit");
 const game = byId("game");
 const connection = byId("conn");
 const session = new SavedSession("juego-miedo:jugador");
@@ -19,15 +20,21 @@ codeInput.value = new URLSearchParams(location.search).get("sala")?.toUpperCase(
 
 joinForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  // A double tap would send two joins = two seats for the same person.
+  // Check the flag too: a disabled button doesn't stop every submit path (e.g. requestSubmit).
+  if (joinSubmit.disabled) return;
   joinError.textContent = "";
+  joinSubmit.disabled = true;
   try {
     const room = await createGameClient().joinById(codeInput.value.trim().toUpperCase(), {
       role: "player",
-      name: nameInput.value,
+      name: nameInput.value.trim(),
     });
     startGame(room);
   } catch (err) {
     joinError.textContent = errorMessage(err);
+  } finally {
+    joinSubmit.disabled = false;
   }
 });
 

@@ -7,7 +7,8 @@
   - Ej: "Ana forcejea con algo en el ático" + barra de progreso; no dice qué encontró.
 
 ## Decisiones (2026-11-16)
-- Ritmo **mixto**: exploración en turnos + minijuegos/eventos en tiempo real.
+- ~~Ritmo mixto (turnos)~~ → **2026-11-16: exploración libre en tiempo real, sin turnos** (Alejandro). El sistema de rondas ya hecho queda por decidir (¿borrar o reusar para votaciones/eventos?).
+- Arte: mansiones/casas 2D explorables (vista cenital) + partes 3D dinámicas de AMBIENTE (no personas). Ej.: 3 pasadizos, el central empuja las paredes y daña a quien esté en los laterales; pisadas audibles en el cuarto de al lado (audio direccional).
 - **Remoto posible**: no depender de estar en la misma red (servidor accesible por internet a futuro; en prototipo, red local).
 - **Narrador automático en la TV**: la TV organiza la partida (turnos, eventos, narración). No hay jugador director.
 - **Arte 2D** ilustrado; **minijuegos 3D** (Three.js dentro del cliente web).

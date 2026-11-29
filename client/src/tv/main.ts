@@ -3,6 +3,7 @@ import { createGameClient, errorMessage } from "../shared/net.ts";
 import { byId, el } from "../shared/dom.ts";
 import { SavedSession } from "../shared/session.ts";
 import { phaseLabel } from "../shared/phase.ts";
+import { keepScreenOn } from "../shared/wakeLock.ts";
 import type { MansionView, PlayerView } from "../shared/types.ts";
 
 // Injected by vite.config.ts: the TV is often opened as localhost, which a phone can't reach.
@@ -20,6 +21,8 @@ async function start(): Promise<void> {
     const segundosRonda = new URLSearchParams(location.search).get("ronda") ?? undefined;
     const room = (await session.resume(client)) ?? (await client.create("mansion", { role: "tv", segundosRonda }));
     session.track(room);
+    // The TV sits untouched for long stretches; without this it dims/sleeps mid-game.
+    void keepScreenOn();
     byId("start").onclick = () => room.send("empezar");
     await showJoinInfo(room.roomId);
     room.onStateChange((state) => render(state.toJSON() as MansionView));

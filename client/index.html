@@ -2,7 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- viewport-fit=cover: draw under notches; main.css pads by the safe-area insets. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0b10" />
   <title>Juego miedo · Jugador</title>
   <link rel="stylesheet" href="/src/styles/main.css" />
 </head>
@@ -10,14 +12,17 @@
   <main class="phone">
     <form id="join">
       <h1>Entrar a la mansión</h1>
-      <label>Código de sala <input id="code" maxlength="4" autocomplete="off" required /></label>
-      <label>Tu nombre <input id="name" maxlength="16" autocomplete="off" required /></label>
-      <button type="submit">Entrar</button>
-      <p id="join-error" class="error"></p>
+      <!-- Code = 4 letters (server/src/game/roomCode.ts). Identifier, so no autocorrect; JS uppercases it. -->
+      <label>Código de sala <input id="code" minlength="4" maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off"
+        autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="join-error" required /></label>
+      <label>Tu nombre <input id="name" maxlength="16" autocomplete="nickname" autocapitalize="words"
+        autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="join-error" required /></label>
+      <button id="join-submit" type="submit">Entrar</button>
+      <p id="join-error" class="error" role="status"></p>
     </form>
 
     <section id="game" hidden>
-      <p id="conn" class="error"></p>
+      <p id="conn" class="error" role="alert"></p>
       <p id="me" class="muted"></p>
       <p id="phase" class="phase"></p>
       <h2 id="zone"></h2>
@@ -29,8 +34,8 @@
           <button id="wait" class="secondary">Esperar</button>
         </div>
       </div>
-      <p id="choice" class="choice"></p>
-      <p id="notice" class="notice"></p>
+      <p id="choice" class="choice" aria-live="polite"></p>
+      <p id="notice" class="notice" aria-live="polite"></p>
       <h3>Inventario (solo tú lo ves)</h3>
       <ul id="inventory"></ul>
     </section>
