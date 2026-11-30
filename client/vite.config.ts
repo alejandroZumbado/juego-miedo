@@ -23,7 +23,12 @@ export default defineConfig({
   server: { host: true, port: 5173 },
   build: {
     rollupOptions: {
-      input: { phone: resolve(__dirname, "index.html"), tv: resolve(__dirname, "tv.html") },
+      input: {
+        phone: resolve(__dirname, "index.html"),
+        tv: resolve(__dirname, "tv.html"),
+        // 3D room prototype (2026-11-30): visual/perf test, remove once the real map exists.
+        proto: resolve(__dirname, "proto.html"),
+      },
     },
   },
 });
