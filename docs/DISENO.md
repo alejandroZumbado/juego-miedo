@@ -7,17 +7,24 @@
   - Ej: "Ana forcejea con algo en el ático" + barra de progreso; no dice qué encontró.
 
 ## Decisiones (2026-11-16)
-- ~~Ritmo mixto (turnos)~~ → **2026-11-16: exploración libre en tiempo real, sin turnos** (Alejandro). El sistema de rondas ya hecho queda por decidir (¿borrar o reusar para votaciones/eventos?).
+- ~~Ritmo mixto (turnos)~~ → **2026-11-16: exploración libre en tiempo real, sin turnos** (Alejandro). El sistema de rondas ya hecho se reusa para votaciones y rituales (ver 2026-11-30).
 - Arte: mansiones/casas 2D explorables (vista cenital) + partes 3D dinámicas de AMBIENTE (no personas). Ej.: 3 pasadizos, el central empuja las paredes y daña a quien esté en los laterales; pisadas audibles en el cuarto de al lado (audio direccional).
 - **Remoto posible**: no depender de estar en la misma red (servidor accesible por internet a futuro; en prototipo, red local).
-- **Narrador automático en la TV**: la TV organiza la partida (turnos, eventos, narración). No hay jugador director.
-- **Arte 2D** ilustrado; **minijuegos 3D** (Three.js dentro del cliente web).
+- **Narrador automático en la TV**: la TV organiza la partida (eventos, narración, votaciones). No hay jugador director.
+- **Arte 2D** (estilo por decidir: ilustrado oscuro o pixel art); **minijuegos 3D** (Three.js dentro del cliente web).
 - Stack: Capacitor (web TS) para celular, Colyseus para servidor.
 - Repo GitHub privado.
 
+## Decisiones (2026-11-30, tras simulación mini en `docs/VALIDACION.md`)
+- **Mapa**: TV = mapa general grande (siluetas + niebla compartida); celular = cuarto actual + controles + lo privado. Por qué: que miren la TV y se hablen, no cada uno su celular.
+- **Vista cenital** con visión limitada (radio de linterna). El miedo sale de luz, audio direccional y vibración más que del arte.
+- **Cordura 0**: no elimina; el jugador pasa a "poseído/fantasma" con otro rol (asusta o sabotea) y sigue jugando.
+- **Trampas**: las activan el traidor y el enemigo; el narrador solo en eventos de guion.
+- **Rondas ya hechas**: se reusan para votaciones (acusar al traidor) y rituales en grupo.
+
 ## Pantallas
-- **TV**: mapa general de la mansión (zonas exploradas), cordura/miedo de cada jugador, enemigo común, eventos narrados, audio ambiente, temporizadores, votaciones (sin mostrar votos individuales).
-- **Celular**: personaje y nivel, inventario, mapa propio (niebla de guerra), objetivo secreto, chat privado (alianzas/traición), minijuegos, acciones.
+- **TV**: mapa general grande de la mansión (siluetas de jugadores, zonas exploradas), cordura/miedo de cada jugador, enemigo común, eventos narrados, audio ambiente, temporizadores, votaciones (sin mostrar votos individuales).
+- **Celular**: cuarto actual + controles, personaje y nivel, inventario, mapa propio de pistas, objetivo secreto, chat privado (alianzas/traición), minijuegos, acciones.
 
 ## Sistemas
 - **Historias**: escenarios en JSON (mapa modular por habitaciones, pistas, eventos, finales). Variedad combinando piezas: misma mansión con otro misterio/culpable/objetivos secretos.
