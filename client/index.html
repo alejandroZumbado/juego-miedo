@@ -21,15 +21,28 @@
       <p id="join-error" class="error" role="status"></p>
     </form>
 
-    <section id="game" hidden>
-      <p id="conn" class="error" role="alert"></p>
-      <p id="me" class="muted"></p>
-      <p id="phase" class="phase"></p>
-      <h2 id="zone"></h2>
-      <!-- Movement controls arrive with the 3D view (plan step 6). -->
-      <p id="notice" class="notice" aria-live="polite"></p>
-      <h3>Inventario (solo tú lo ves)</h3>
-      <ul id="inventory"></ul>
+    <!-- In-game: full-screen 3D view with the HUD floating on top (see .play in main.css). -->
+    <section id="game" class="play" hidden>
+      <div id="world" class="world"></div>
+      <header class="hud-top">
+        <h2 id="zone"></h2>
+        <p id="phase" class="phase"></p>
+        <p id="conn" class="error" role="alert"></p>
+        <p id="loading" class="muted" role="status" hidden>Cargando la mansión…</p>
+      </header>
+      <p id="notice" class="toast" aria-live="polite"></p>
+      <details class="hud-inv">
+        <summary>Inventario</summary>
+        <p id="me" class="muted"></p>
+        <p class="muted">Solo tú lo ves.</p>
+        <ul id="inventory"></ul>
+      </details>
+      <!-- Joystick: also works with WASD/arrows on a computer (world3d/input.ts). -->
+      <div id="stick" class="stick" role="img" aria-label="Joystick de movimiento"><div id="knob" class="knob"></div></div>
+      <div class="hud-action">
+        <progress id="search-progress" max="1" value="0" aria-label="Registrando" hidden></progress>
+        <button id="search" type="button" hidden>Registrar</button>
+      </div>
     </section>
   </main>
   <script type="module" src="/src/phone/main.ts"></script>

@@ -1,11 +1,9 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MODELS_URL, pbrMaterial } from "../world3d/materials.ts";
 
 /** Room size in meters (1 unit = 1 m). Small on purpose: one room = what a phone renders. */
 export const ROOM = { width: 8, depth: 6, wallHeight: 2.8, wallThickness: 0.2 };
-
-const TEX = "/proto/textures/";
-const MODELS = "/proto/models/";
 
 /** Furniture layout. Poly Haven models are real-scale with origin at bottom center (convert.py). */
 const FURNITURE: { file: string; x: number; z: number; rotY: number }[] = [
@@ -14,29 +12,6 @@ const FURNITURE: { file: string; x: number; z: number; rotY: number }[] = [
   { file: "Sofa_01.glb", x: 1.2, z: 1.9, rotY: Math.PI },
   { file: "wooden_table_02.glb", x: 1.2, z: 0.4, rotY: 0 },
 ];
-
-/**
- * Loads one Poly Haven PBR set. ARM = AO (R) + roughness (G) + metalness (B) packed in one
- * image, so the same texture feeds the three maps (one download instead of three).
- */
-function pbrMaterial(loader: THREE.TextureLoader, name: string, diffuseSuffix: string, repeat: [number, number]) {
-  const load = (file: string, color: boolean) => {
-    const t = loader.load(TEX + file);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(...repeat);
-    // Only the color map is sRGB; data maps must stay linear or lighting goes wrong.
-    if (color) t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  };
-  const arm = load(`${name}_arm_1k.jpg`, false);
-  return new THREE.MeshStandardMaterial({
-    map: load(`${name}_${diffuseSuffix}_1k.jpg`, true),
-    normalMap: load(`${name}_nor_gl_1k.jpg`, false),
-    aoMap: arm,
-    roughnessMap: arm,
-    metalnessMap: arm,
-  });
-}
 
 function buildShell(scene: THREE.Scene, loader: THREE.TextureLoader): void {
   const { width, depth, wallHeight: h, wallThickness: t } = ROOM;
@@ -76,7 +51,7 @@ export async function buildRoom(scene: THREE.Scene): Promise<THREE.Box3[]> {
   const gltf = new GLTFLoader();
   const loaded = await Promise.all(
     FURNITURE.map(async (f) => {
-      const model = (await gltf.loadAsync(MODELS + f.file)).scene;
+      const model = (await gltf.loadAsync(MODELS_URL + f.file)).scene;
       model.position.set(f.x, 0, f.z);
       model.rotation.y = f.rotY;
       model.traverse((o) => {

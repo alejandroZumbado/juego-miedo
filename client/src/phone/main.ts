@@ -4,7 +4,7 @@ import { byId, el } from "../shared/dom.ts";
 import { SavedSession } from "../shared/session.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
 import { phaseLabel } from "../shared/phase.ts";
-import { listenFloorPlan } from "../shared/floorPlan.ts";
+import { PhonePlay } from "./play.ts";
 import type { MansionView, PrivateUpdate } from "../shared/types.ts";
 
 const joinForm = byId<HTMLFormElement>("join");
@@ -15,6 +15,7 @@ const joinSubmit = byId<HTMLButtonElement>("join-submit");
 const game = byId("game");
 const connection = byId("conn");
 const session = new SavedSession("juego-miedo:jugador");
+let play: PhonePlay | null = null;
 
 // QR on the TV opens ?sala=CODE so the player only types their name.
 codeInput.value = new URLSearchParams(location.search).get("sala")?.toUpperCase() ?? "";
@@ -54,19 +55,31 @@ function startGame(room: Room): void {
   session.track(room);
   void keepScreenOn();
 
-  room.onStateChange((state) => renderPublic(room, state.toJSON() as MansionView));
-  room.onMessage("privado", (payload: PrivateUpdate) => renderPrivate(payload));
-  // Stored for the 3D view (plan step 6).
-  listenFloorPlan(room);
+  // After un-hiding #game: the 3D view sizes itself from its container.
+  play?.dispose();
+  const current = new PhonePlay(room);
+  play = current;
+  room.onStateChange((state) => {
+    const view = state.toJSON() as MansionView;
+    current.setView(view);
+    renderPublic(room, view);
+  });
+  room.onMessage("privado", (payload: PrivateUpdate) => {
+    current.setPrivate(payload);
+    renderPrivate(payload);
+  });
 
   room.onDrop(() => (connection.textContent = "Conexión perdida. Reconectando…"));
   room.onReconnect(() => {
     connection.textContent = "";
+    current.onReconnect();
     room.send("listo");
   });
   room.onLeave(() => {
     // Final leave (window expired or kicked): the token is useless now.
     session.clear();
+    current.dispose();
+    if (play === current) play = null;
     game.hidden = true;
     joinForm.hidden = false;
     joinError.textContent = "Saliste de la sala.";
@@ -80,13 +93,29 @@ function renderPublic(room: Room, view: MansionView): void {
   const me = view.players[room.sessionId];
   if (!me) return;
   const zone = view.zones[me.zone];
-  byId("me").textContent = `${me.name} · Cordura ${me.sanity}`;
-  byId("zone").textContent = zone?.name ?? me.zone;
-  byId("phase").textContent = phaseLabel(view);
+  // State arrives ~20×/s while people walk: only touch the DOM when the text really changes.
+  setText("me", `${me.name} · Cordura ${me.sanity}`);
+  setText("zone", zone?.name ?? me.zone);
+  setText("phase", phaseLabel(view));
+}
+
+// Notices float over the 3D view: an old one left there would cover the room.
+const NOTICE_MS = 5000;
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
+function showNotice(text: string): void {
+  clearTimeout(noticeTimer);
+  byId("notice").textContent = text;
+  if (text) noticeTimer = setTimeout(() => (byId("notice").textContent = ""), NOTICE_MS);
+}
+
+function setText(id: string, text: string): void {
+  const node = byId(id);
+  if (node.textContent !== text) node.textContent = text;
 }
 
 function renderPrivate(payload: PrivateUpdate): void {
-  byId("notice").textContent = payload.aviso ?? "";
+  showNotice(payload.aviso ?? "");
   byId("inventory").replaceChildren(
     ...(payload.inventario.length ? payload.inventario.map((item) => el("li", item)) : [el("li", "(vacío)", "muted")]),
   );

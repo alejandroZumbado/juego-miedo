@@ -1,5 +1,6 @@
 import { DOOR_WIDTH, PLAYER_RADIUS, footprintOf, type Scenario } from "./scenario.ts";
 import { WALL_THICKNESS, buildWalls } from "./movement.ts";
+import { SEARCH_RANGE, SEARCH_SECONDS } from "./search.ts";
 import type { Rect } from "./scenarioGeometry.ts";
 
 /**
@@ -11,6 +12,9 @@ export interface MapPayload {
   puertaAncho: number;
   paredGrosor: number;
   jugadorRadio: number;
+  // Search rules travel with the plan so the phone shows "Registrar" exactly when the server accepts it.
+  alcanceRegistro: number;
+  segundosRegistro: number;
   zonas: { id: string; nombre: string; rect: Rect }[];
   puertas: { entre: string[]; x: number; z: number; eje: "x" | "z" }[];
   paredes: Rect[];
@@ -24,6 +28,8 @@ export function buildMapPayload(scenario: Scenario): MapPayload {
     puertaAncho: DOOR_WIDTH,
     paredGrosor: WALL_THICKNESS,
     jugadorRadio: PLAYER_RADIUS,
+    alcanceRegistro: SEARCH_RANGE,
+    segundosRegistro: SEARCH_SECONDS,
     // Explicit picks (not spreads) so new secret fields in ZoneDef can't leak by accident.
     zonas: scenario.zonas.map((z) => ({ id: z.id, nombre: z.nombre, rect: z.rect })),
     puertas: scenario.puertas.map((d) => ({ entre: d.entre, x: d.x, z: d.z, eje: d.eje })),

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ROOM } from "./room.ts";
-import type { Quality } from "./quality.ts";
+import type { Quality } from "../world3d/quality.ts";
 
 const RADIUS = 0.3;
 const SPEED = 2.2; // m/s: brisk walk; running comes later as a game mechanic.

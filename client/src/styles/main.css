@@ -48,6 +48,44 @@ label { display: block; margin-bottom: 1rem; }
 .log-box { grid-column: 1 / -1; }
 .log-box li:first-child { font-size: 1.4rem; }
 .phase { font-size: 1.1rem; color: var(--muted); }
-.choice { font-weight: bold; min-height: 1.5em; }
-.chosen { color: #7ccf8a; }
-.timer { font-size: 3rem; }
+
+/* ---------- In-game phone screen: full-screen 3D + floating HUD ---------- */
+/* Fixed layer on top of .phone: the 3D view needs the whole screen, not the 480px form column. */
+.play { position: fixed; inset: 0; overflow: hidden; background: #000; }
+.world { position: absolute; inset: 0; }
+/* touch-action none: dragging on the view must never scroll or zoom the page. */
+.world canvas { display: block; touch-action: none; }
+/* HUD text sits on a dark 3D scene: a soft shadow keeps it readable over the flashlight cone. */
+.play :where(h2, p, summary, li) { text-shadow: 0 1px 3px #000; }
+.hud-top {
+  position: absolute; top: 0; left: 0; right: 0; pointer-events: none;
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+}
+.hud-top h2 { margin: 0; font-size: 1.2rem; }
+.hud-top p { margin: 0.2rem 0 0; font-size: 0.9rem; }
+.toast {
+  position: absolute; left: 50%; translate: -50% 0; top: calc(max(8px, env(safe-area-inset-top, 0px)) + 4.5rem);
+  max-inline-size: min(90vw, 24rem); margin: 0; text-align: center; font-style: italic; pointer-events: none;
+}
+.toast:empty { display: none; }
+.hud-inv {
+  position: absolute; top: max(8px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+  max-inline-size: 60vw; background: rgb(13 11 16 / 0.8); border-radius: 6px; padding: 0 0.6rem;
+}
+.hud-inv summary { min-block-size: var(--target-size); display: flex; align-items: center; cursor: pointer; }
+.hud-inv ul { margin: 0 0 0.6rem; padding-left: 1.2rem; }
+/* Bottom-left joystick, clear of the gesture bar; knob travel = 40px (world3d/input.ts STICK_RADIUS). */
+.stick {
+  position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.25);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.knob { position: absolute; left: 40px; top: 40px; width: 40px; height: 40px; border-radius: 50%; background: rgb(255 255 255 / 0.35); }
+/* Mouse + keyboard: no joystick needed. */
+@media (pointer: fine) { .stick { display: none; } }
+.hud-action {
+  position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; max-inline-size: 55vw;
+}
+/* Native <progress> with only accent-color + size: richer styling would disable the native bar. */
+.hud-action progress { inline-size: 10rem; accent-color: var(--accent); }

@@ -5,10 +5,10 @@
  */
 import * as THREE from "three";
 import { byId } from "../shared/dom.ts";
-import { pickQuality } from "./quality.ts";
+import { pickQuality } from "../world3d/quality.ts";
 import { buildRoom } from "./room.ts";
 import { Player } from "./player.ts";
-import { Input } from "./input.ts";
+import { Input } from "../world3d/input.ts";
 import { Stats } from "./stats.ts";
 
 const isTouch = matchMedia("(pointer: coarse)").matches;

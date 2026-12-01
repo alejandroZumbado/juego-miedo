@@ -61,6 +61,8 @@ export interface MapPayload {
   puertaAncho: number;
   paredGrosor: number;
   jugadorRadio: number;
+  alcanceRegistro: number;
+  segundosRegistro: number;
   zonas: { id: string; nombre: string; rect: RectView }[];
   puertas: { entre: string[]; x: number; z: number; eje: "x" | "z" }[];
   paredes: RectView[];
