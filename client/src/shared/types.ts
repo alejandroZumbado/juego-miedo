@@ -44,3 +44,25 @@ export interface MoveMessage {
   dz: number;
   facing: number;
 }
+
+/** Axis-aligned floor rectangle in meters; (x, z) = north-west corner. */
+export interface RectView {
+  x: number;
+  z: number;
+  ancho: number;
+  fondo: number;
+}
+
+/**
+ * Static floor plan, message "mapa" (mirror of server MapPayload). Sent after "listo";
+ * it's exactly what the server collides against, so draw from it, never guess walls.
+ */
+export interface MapPayload {
+  puertaAncho: number;
+  paredGrosor: number;
+  jugadorRadio: number;
+  zonas: { id: string; nombre: string; rect: RectView }[];
+  puertas: { entre: string[]; x: number; z: number; eje: "x" | "z" }[];
+  paredes: RectView[];
+  muebles: { id: string; nombre: string; zona: string; archivo: string; x: number; z: number; giro: number; rect: RectView }[];
+}

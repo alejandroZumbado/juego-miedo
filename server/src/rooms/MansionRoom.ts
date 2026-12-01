@@ -5,6 +5,7 @@ import { HiddenState } from "../game/hiddenState.ts";
 import { generateRoomCode } from "../game/roomCode.ts";
 import { buildColliders, parseMove, stepPosition, type MoveIntent } from "../game/movement.ts";
 import type { Rect } from "../game/scenarioGeometry.ts";
+import { buildMapPayload, type MapPayload } from "../game/mapPayload.ts";
 import { buildSearchSpots, nearestSpot, SearchTracker, type SearchSpot } from "../game/search.ts";
 
 const MAX_PLAYERS = 10;
@@ -41,6 +42,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   private hidden!: HiddenState;
   private colliders!: Rect[];
   private spots!: SearchSpot[];
+  private map!: MapPayload;
   private searches!: SearchTracker;
   // Latest stick input per player. Server-only: intent is not state anyone else needs.
   private readonly intents = new Map<string, MoveIntent>();
@@ -51,6 +53,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.scenario = loadScenario();
     this.colliders = buildColliders(this.scenario);
     this.spots = buildSearchSpots(this.scenario);
+    this.map = buildMapPayload(this.scenario);
     this.searches = new SearchTracker(this.clock);
     this.hidden = new HiddenState(this.scenario);
     this.setState(this.buildInitialState());
@@ -58,7 +61,10 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.onMessage("empezar", (client) => this.handleStart(client));
     this.onMessage("mover", (client, message: unknown) => this.handleMove(client, message));
     this.onMessage("buscar", (client) => this.handleSearch(client));
+    // "listo" = the client's handlers exist (first join, reload or reconnect). Sending
+    // earlier could arrive before them and be dropped. TV and phones both get the map.
     this.onMessage("listo", (client) => {
+      client.send("mapa", this.map);
       if (this.state.players.has(client.sessionId)) this.sendPrivate(client);
     });
     this.setSimulationInterval((deltaMs) => this.simulate(deltaMs / 1000), SIMULATION_MS);

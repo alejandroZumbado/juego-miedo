@@ -4,6 +4,7 @@ import { byId, el } from "../shared/dom.ts";
 import { SavedSession } from "../shared/session.ts";
 import { phaseLabel } from "../shared/phase.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
+import { listenFloorPlan } from "../shared/floorPlan.ts";
 import type { MansionView, PlayerView } from "../shared/types.ts";
 
 // Injected by vite.config.ts: the TV is often opened as localhost, which a phone can't reach.
@@ -25,11 +26,18 @@ async function start(): Promise<void> {
     await showJoinInfo(room.roomId);
     room.onStateChange((state) => render(state.toJSON() as MansionView));
     room.onDrop(() => (status.textContent = "Conexión perdida. Reconectando…"));
-    room.onReconnect(() => (status.textContent = ""));
+    room.onReconnect(() => {
+      status.textContent = "";
+      room.send("listo");
+    });
     room.onLeave(() => {
       session.clear();
       status.textContent = "Se perdió la sala. Recarga la página para crear una nueva.";
     });
+    // Stored for the 2D map (plan step 7).
+    listenFloorPlan(room);
+    // Only now that every handler exists: the server answers with the floor plan.
+    room.send("listo");
   } catch (err) {
     status.textContent = `Error: ${errorMessage(err)}`;
   }

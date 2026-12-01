@@ -4,6 +4,7 @@ import { byId, el } from "../shared/dom.ts";
 import { SavedSession } from "../shared/session.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
 import { phaseLabel } from "../shared/phase.ts";
+import { listenFloorPlan } from "../shared/floorPlan.ts";
 import type { MansionView, PrivateUpdate } from "../shared/types.ts";
 
 const joinForm = byId<HTMLFormElement>("join");
@@ -55,6 +56,8 @@ function startGame(room: Room): void {
 
   room.onStateChange((state) => renderPublic(room, state.toJSON() as MansionView));
   room.onMessage("privado", (payload: PrivateUpdate) => renderPrivate(payload));
+  // Stored for the 3D view (plan step 6).
+  listenFloorPlan(room);
 
   room.onDrop(() => (connection.textContent = "Conexión perdida. Reconectando…"));
   room.onReconnect(() => {
