@@ -21,7 +21,8 @@
       <p id="join-url" class="muted"></p>
     </section>
     <section><h2>Jugadores</h2><ul id="players"></ul></section>
-    <section><h2>Mapa</h2><ul id="zones"></ul></section>
+    <!-- Live plan: rooms, walls and a dot per player. The player list above is its text alternative. -->
+    <section class="map-box"><canvas id="map" role="img" aria-label="Plano de la mansión con la posición de cada jugador"></canvas></section>
     <section class="log-box"><h2>Narración</h2><ul id="log"></ul></section>
   </main>
   <script type="module" src="/src/tv/main.ts"></script>

@@ -46,6 +46,10 @@ label { display: block; margin-bottom: 1rem; }
 .tv header { grid-column: 1 / -1; }
 .code { font-size: 2.5rem; letter-spacing: 0.3em; }
 .log-box { grid-column: 1 / -1; }
+/* aspect-ratio set from the house's size in floorMap.ts; capped so the log stays on screen. */
+.map-box { grid-column: 1 / -1; }
+.map-box canvas { display: block; inline-size: 100%; max-block-size: 65vh; margin-inline: auto; object-fit: contain; }
+.swatch { display: inline-block; inline-size: 0.8em; block-size: 0.8em; border-radius: 50%; margin-inline-end: 0.4em; }
 .log-box li:first-child { font-size: 1.4rem; }
 .phase { font-size: 1.1rem; color: var(--muted); }
 
