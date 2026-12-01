@@ -6,6 +6,7 @@ import { Input } from "../world3d/input.ts";
 import { MoveSender } from "../world3d/moveSender.ts";
 import { nearestFurniture } from "../world3d/nearby.ts";
 import { pickQuality } from "../world3d/quality.ts";
+import { Stats } from "../world3d/stats.ts";
 import type { MansionView, MapPayload, PrivateUpdate } from "../shared/types.ts";
 
 /**
@@ -24,10 +25,13 @@ export class PhonePlay {
   private searchStartedAt: number | null = null;
   private readonly searchButton = byId<HTMLButtonElement>("search");
   private readonly searchProgress = byId<HTMLProgressElement>("search-progress");
+  private readonly stats: Stats | null;
 
   constructor(private readonly room: Room) {
     const isTouch = matchMedia("(pointer: coarse)").matches;
-    this.world = new World3D(byId("world"), pickQuality(location.search, isTouch), room.sessionId);
+    const quality = pickQuality(location.search, isTouch);
+    this.world = new World3D(byId("world"), quality, room.sessionId);
+    this.stats = this.createStats(quality.name);
     this.sender = new MoveSender((msg) => room.send("mover", msg));
     // Registered BEFORE the phone sends "listo" (main.ts), or the plan could be dropped.
     listenFloorPlan(room, (map) => this.onMap(map));
@@ -83,6 +87,15 @@ export class PhonePlay {
     this.world.setOwnFacing(this.facing);
     this.sender.update(dt, { dx: dir.x, dz: dir.y, facing: this.facing });
     this.updateSearchUi();
+    this.stats?.tick(dt, this.world.renderer);
+  }
+
+  /** ?stats in the URL shows FPS/draw calls; off by default so players never see it. */
+  private createStats(qualityName: string): Stats | null {
+    if (!new URLSearchParams(location.search).has("stats")) return null;
+    const el = byId("stats");
+    el.hidden = false;
+    return new Stats(el, qualityName);
   }
 
   private updateSearchUi(): void {

@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-/** On-screen perf readout: the point of this prototype is measuring low-end phones. */
+/** On-screen perf readout (phone with ?stats): to measure low-end phones during playtests. */
 export class Stats {
   private frames = 0;
   private elapsed = 0;

@@ -91,5 +91,9 @@ label { display: block; margin-bottom: 1rem; }
   position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px));
   display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; max-inline-size: 55vw;
 }
+.stats {
+  position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 3.2rem);
+  font: 12px/1.4 ui-monospace, monospace; white-space: pre; background: rgb(0 0 0 / 0.6); padding: 4px 6px; border-radius: 6px; pointer-events: none;
+}
 /* Native <progress> with only accent-color + size: richer styling would disable the native bar. */
 .hud-action progress { inline-size: 10rem; accent-color: var(--accent); }
