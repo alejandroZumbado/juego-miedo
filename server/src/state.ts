@@ -16,6 +16,7 @@ export const PlayerState = schema({
   sanity: t.uint8(),
   connected: t.boolean(),
   // Public on purpose: the TV shows WHO already chose, never WHAT (choice lives server-side).
+  // Unused since turns were removed; kept for the upcoming timed votes.
   hasChosen: t.boolean(),
 }, "PlayerState");
 export type PlayerState = SchemaType<typeof PlayerState>;
@@ -29,11 +30,11 @@ export const ZoneState = schema({
 export type ZoneState = SchemaType<typeof ZoneState>;
 
 /**
- * Round flow (mixed pace): "espera" (lobby) → "eligiendo" (secret choices, timed)
- * → "resolviendo" (all actions applied at once, narrated) → next "eligiendo".
- * Real-time minigames will interrupt this loop in a later phase.
+ * Game flow (real time since 2026-11-16): "espera" (lobby, nobody moves) → "explorando"
+ * (free movement, simulated by the server). Timed votes will add their own phase later
+ * (they'll reuse `round`, `secondsLeft` and `hasChosen`).
  */
-export type Phase = "espera" | "eligiendo" | "resolviendo";
+export type Phase = "espera" | "explorando";
 
 export const MansionState = schema({
   scenarioName: t.string(),

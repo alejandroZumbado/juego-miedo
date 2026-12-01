@@ -5,9 +5,7 @@ export function phaseLabel(view: MansionView): string {
   switch (view.phase) {
     case "espera":
       return "Esperando a que la pantalla principal empiece la partida…";
-    case "eligiendo":
-      return `Ronda ${view.round} · elige en secreto · ${view.secondsLeft} s`;
-    case "resolviendo":
-      return `Ronda ${view.round} · pasa lo que tenía que pasar…`;
+    case "explorando":
+      return "La noche avanza. Exploren la mansión.";
   }
 }

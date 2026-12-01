@@ -1,7 +1,7 @@
 // Plain-JSON mirrors of the server's PUBLIC schema (state.toJSON()).
 // Keep in sync with server/src/state.ts.
 
-export type Phase = "espera" | "eligiendo" | "resolviendo";
+export type Phase = "espera" | "explorando";
 
 export interface PlayerView {
   name: string;
@@ -33,9 +33,12 @@ export interface MansionView {
 /** Mirror of server PrivateUpdate: only ever sent to its owner. */
 export interface PrivateUpdate {
   inventario: string[];
-  eleccion?: string;
   aviso?: string;
 }
 
-/** Messages a phone may send for its secret plan (validated again on the server). */
-export type ChoiceMessage = { tipo: "mover"; zona: string } | { tipo: "buscar" } | { tipo: "esperar" };
+/** Stick input sent while moving (intent only; the server simulates and validates). facing in radians, 0 = +Z. */
+export interface MoveMessage {
+  dx: number;
+  dz: number;
+  facing: number;
+}

@@ -7,6 +7,9 @@ export interface RoundTiming {
 }
 
 /**
+ * NOT WIRED since the switch to real time (2026-11-30): kept on purpose as the base
+ * for timed votes (choose secretly → reveal). Its phase names will change then.
+ *
  * Drives the round loop and its timers; knows nothing about game rules.
  * The room plugs the rules in via `onResolve` (apply every planned action).
  */

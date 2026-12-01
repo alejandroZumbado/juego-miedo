@@ -1,15 +1,12 @@
 import type { Scenario } from "./scenario.ts";
-import type { PlannedAction } from "./actions.ts";
 
 /**
- * Server-only state: never synced. Holds what is still hidden in each zone,
- * each player's private inventory and their secret plan for the round.
+ * Server-only state: never synced. Holds what is still hidden in each zone
+ * and each player's private inventory.
  */
 export class HiddenState {
   private readonly lootByZone = new Map<string, string[]>();
   private readonly inventories = new Map<string, string[]>();
-  // This round's secret plans; only revealed through their effects at resolution.
-  private readonly choices = new Map<string, PlannedAction>();
 
   constructor(scenario: Scenario) {
     // Copy arrays: taking loot must not mutate the shared scenario data.
@@ -22,23 +19,6 @@ export class HiddenState {
 
   removePlayer(sessionId: string): void {
     this.inventories.delete(sessionId);
-    this.choices.delete(sessionId);
-  }
-
-  /** Overwrites any earlier choice: players may change their mind until the timer ends. */
-  setChoice(sessionId: string, action: PlannedAction): void {
-    this.choices.set(sessionId, action);
-  }
-
-  choiceOf(sessionId: string): PlannedAction | undefined {
-    return this.choices.get(sessionId);
-  }
-
-  /** Returns the choice (default "esperar") and forgets it for the next round. */
-  takeChoice(sessionId: string): PlannedAction {
-    const action = this.choices.get(sessionId) ?? { tipo: "esperar" };
-    this.choices.delete(sessionId);
-    return action;
   }
 
   inventoryOf(sessionId: string): readonly string[] {

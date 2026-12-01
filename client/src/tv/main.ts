@@ -17,9 +17,7 @@ async function start(): Promise<void> {
   try {
     const client = createGameClient();
     // Reloading the TV must NOT create a new room: phones would be stranded in the old one.
-    // ?ronda=60 sets round length (server clamps it) while we tune it in playtests.
-    const segundosRonda = new URLSearchParams(location.search).get("ronda") ?? undefined;
-    const room = (await session.resume(client)) ?? (await client.create("mansion", { role: "tv", segundosRonda }));
+    const room = (await session.resume(client)) ?? (await client.create("mansion", { role: "tv" }));
     session.track(room);
     // The TV sits untouched for long stretches; without this it dims/sleeps mid-game.
     void keepScreenOn();
@@ -48,7 +46,6 @@ async function showJoinInfo(code: string): Promise<void> {
 function render(view: MansionView): void {
   byId("scenario").textContent = view.scenarioName;
   byId("phase").textContent = phaseLabel(view);
-  byId("timer").textContent = view.phase === "eligiendo" ? String(view.secondsLeft) : "";
   byId("start").hidden = view.phase !== "espera";
 
   byId("players").replaceChildren(...Object.values(view.players).map((p) => playerLine(view, p)));
@@ -61,13 +58,11 @@ function render(view: MansionView): void {
   byId("log").replaceChildren(...[...view.log].reverse().map((line) => el("li", line)));
 }
 
-/** "✓" = already chose this round. Never shows WHAT they chose (that's secret). */
+/** Text list until the 2D map lands (plan step 7). */
 function playerLine(view: MansionView, p: PlayerView): HTMLLIElement {
-  const chose = view.phase === "eligiendo" && p.hasChosen ? " ✓" : "";
   const offline = p.connected ? "" : " (desconectado)";
   const zone = view.zones[p.zone]?.name ?? p.zone;
-  const className = !p.connected ? "muted" : chose ? "chosen" : "";
-  return el("li", `${p.name} — ${zone} — Cordura ${p.sanity}${offline}${chose}`, className);
+  return el("li", `${p.name} — ${zone} — Cordura ${p.sanity}${offline}`, p.connected ? "" : "muted");
 }
 
 void start();

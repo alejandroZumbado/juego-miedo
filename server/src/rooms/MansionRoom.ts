@@ -1,10 +1,10 @@
 import { Room, matchMaker, type Client } from "colyseus";
 import { MansionState, PlayerState, ZoneState } from "../state.ts";
-import { loadScenario, spawnPoint, zoneAt, type Scenario, type ZoneDef } from "../game/scenario.ts";
+import { loadScenario, spawnPoint, zoneAt, type Scenario } from "../game/scenario.ts";
 import { HiddenState } from "../game/hiddenState.ts";
 import { generateRoomCode } from "../game/roomCode.ts";
-import { parseAction, shuffled, type PlannedAction } from "../game/actions.ts";
-import { RoundController } from "../game/roundController.ts";
+import { buildColliders, parseMove, stepPosition, type MoveIntent } from "../game/movement.ts";
+import type { Rect } from "../game/scenarioGeometry.ts";
 
 const MAX_PLAYERS = 10;
 const MAX_LOG_LINES = 30;
@@ -12,63 +12,48 @@ const MAX_NAME_LENGTH = 16;
 const CODE_ATTEMPTS = 10;
 // Long enough to unlock the phone, answer a message or reload the page.
 const RECONNECT_SECONDS = 120;
-// Round length is a TV option (?ronda=60) until we settle on a value from playtests.
-const DEFAULT_ROUND_SECONDS = 45;
-const MIN_ROUND_SECONDS = 15;
-const MAX_ROUND_SECONDS = 180;
-const RESOLVE_SECONDS = 4;
+// 20 Hz: smooth enough for walking (clients interpolate) and cheap for 10 players.
+const SIMULATION_MS = 50;
 
 type Role = "tv" | "player";
 
 /** Private payload sent only to one phone. */
 export interface PrivateUpdate {
   inventario: readonly string[];
-  // Current secret plan, so a reloaded phone still shows what it picked.
-  eleccion?: string;
   aviso?: string;
-}
-
-interface CreateOptions {
-  segundosRonda?: unknown;
 }
 
 /**
  * One game session. The TV creates it and narrates; phones join by code.
- * Server is authoritative: phones only send secret intents ("elegir"); the
- * RoundController decides when they are applied.
+ * Server is authoritative: phones only send movement INTENT ("mover"); the
+ * server simulates positions and collisions, so a tampered phone can't teleport.
  */
 export class MansionRoom extends Room<{ state: MansionState }> {
   // 10 players + 1 TV.
   maxClients = MAX_PLAYERS + 1;
-  // Flood guard: a phone has no reason to send more than this.
-  maxMessagesPerSecond = 10;
+  // Flood guard: a phone sends "mover" ~15/s while the stick moves, plus the odd action.
+  maxMessagesPerSecond = 25;
 
   private scenario!: Scenario;
   private hidden!: HiddenState;
+  private colliders!: Rect[];
+  // Latest stick input per player. Server-only: intent is not state anyone else needs.
+  private readonly intents = new Map<string, MoveIntent>();
   private tvSessionId: string | null = null;
-  private rounds!: RoundController;
 
-  async onCreate(options: CreateOptions = {}): Promise<void> {
+  async onCreate(): Promise<void> {
     this.roomId = await this.uniqueRoomCode();
     this.scenario = loadScenario();
+    this.colliders = buildColliders(this.scenario);
     this.hidden = new HiddenState(this.scenario);
     this.setState(this.buildInitialState());
-    this.rounds = new RoundController(
-      this.clock,
-      this.state,
-      { choosingSeconds: roundSeconds(options.segundosRonda), resolvingSeconds: RESOLVE_SECONDS },
-      () => this.resolveRound(),
-    );
 
     this.onMessage("empezar", (client) => this.handleStart(client));
-    this.onMessage("elegir", (client, message: unknown) => this.handleChoice(client, message));
+    this.onMessage("mover", (client, message: unknown) => this.handleMove(client, message));
     this.onMessage("listo", (client) => {
       if (this.state.players.has(client.sessionId)) this.sendPrivate(client);
     });
-  }
-
-  onDispose(): void {
-    this.rounds.dispose();
+    this.setSimulationInterval((deltaMs) => this.simulate(deltaMs / 1000), SIMULATION_MS);
   }
 
   onJoin(client: Client, options: { role?: Role; name?: unknown } = {}): void {
@@ -81,6 +66,8 @@ export class MansionRoom extends Room<{ state: MansionState }> {
    * and all data: phones drop constantly and losing the inventory ruins a game.
    */
   onDrop(client: Client): void {
+    // Otherwise the last stick input keeps the player walking into a wall while offline.
+    this.intents.delete(client.sessionId);
     const player = this.state.players.get(client.sessionId);
     if (player) {
       player.connected = false;
@@ -88,8 +75,6 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     }
     // Same sessionId comes back on reconnect, so tvSessionId / players map stay valid.
     this.allowReconnection(client, RECONNECT_SECONDS);
-    // The rest may all have chosen already: don't make them wait for a dead phone.
-    this.rounds.checkEarlyFinish();
   }
 
   onReconnect(client: Client): void {
@@ -97,7 +82,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     if (!player) return;
     player.connected = true;
     this.narrate(`${player.name} reaparece.`);
-    // Private data is re-sent when the phone says "listo" (its handlers may be new after a reload).
+    // Position lives in the public state, so it survives; private data is re-sent on "listo".
   }
 
   /** Final leave: consented exit or reconnection window expired. */
@@ -109,18 +94,18 @@ export class MansionRoom extends Room<{ state: MansionState }> {
       this.narrate("La pantalla principal se desconectó.");
       return;
     }
+    this.intents.delete(client.sessionId);
     const player = this.state.players.get(client.sessionId);
     if (!player) return;
     this.narrate(`${player.name} abandona la mansión.`);
     this.state.players.delete(client.sessionId);
     this.hidden.removePlayer(client.sessionId);
-    this.rounds.checkEarlyFinish();
   }
 
   // ---------- join ----------
 
   private joinTv(client: Client): void {
-    // One narrator screen per room: the TV will drive turns/events, two would conflict.
+    // One narrator screen per room: the TV drives the game, two would conflict.
     if (this.tvSessionId) throw new Error("Ya hay una pantalla principal en esta sala.");
     this.tvSessionId = client.sessionId;
   }
@@ -146,71 +131,39 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.narrate(`${name} cruza la puerta de la mansión.`);
   }
 
-  // ---------- turns ----------
+  // ---------- game flow ----------
 
   private handleStart(client: Client): void {
     // Only the TV organizes the game (automatic narrator, no player "director").
     if (client.sessionId !== this.tvSessionId) return;
+    if (this.state.phase !== "espera") return; // Double tap.
     if (this.state.players.size === 0) return this.narrate("Aún no ha llegado nadie a la mansión.");
-    if (this.rounds.start()) this.narrate("Las puertas se cierran tras ustedes. Empieza la noche.");
+    this.state.phase = "explorando";
+    this.narrate("Las puertas se cierran tras ustedes. Empieza la noche.");
   }
 
-  private handleChoice(client: Client, message: unknown): void {
+  /** Stores the latest stick input; it's applied on the next simulation tick, not here. */
+  private handleMove(client: Client, message: unknown): void {
     const player = this.state.players.get(client.sessionId);
-    if (!player) return;
-    if (this.state.phase !== "eligiendo") return this.sendPrivate(client, "Espera a la siguiente ronda.");
-    const parsed = parseAction(message, this.zoneDef(player.zone));
-    if (!parsed.ok) return this.sendPrivate(client, parsed.error);
-
-    this.hidden.setChoice(client.sessionId, parsed.action);
-    player.hasChosen = true;
-    this.sendPrivate(client);
-    this.rounds.checkEarlyFinish();
+    const move = parseMove(message);
+    if (!player || !move) return;
+    this.intents.set(client.sessionId, { dx: move.dx, dz: move.dz });
+    // Facing is cosmetic (flashlight direction), so the phone's value is trusted as-is.
+    if (move.facing !== undefined) player.facing = move.facing;
   }
 
-  /** Applies every plan at once, in random order (fair when two search the same zone). */
-  private resolveRound(): void {
-    this.narrate(`— Ronda ${this.state.round} —`);
-    const results = new Map<string, string>();
-    for (const sessionId of shuffled([...this.state.players.keys()])) {
-      results.set(sessionId, this.applyAction(sessionId, this.hidden.takeChoice(sessionId)));
+  /** Fixed-rate tick: applies every intent with collision. Nobody moves in the lobby. */
+  private simulate(dt: number): void {
+    if (this.state.phase !== "explorando") return;
+    for (const [sessionId, intent] of this.intents) {
+      const player = this.state.players.get(sessionId);
+      if (!player) continue;
+      const next = stepPosition(player, intent, dt, this.colliders);
+      if (next.x === player.x && next.z === player.z) continue;
+      if (this.placePlayer(player, next.x, next.z)) {
+        this.narrate(`${player.name} entra en ${this.state.zones.get(player.zone)?.name ?? player.zone}.`);
+      }
     }
-    for (const client of this.clients) {
-      const result = results.get(client.sessionId);
-      if (result) this.sendPrivate(client, result);
-    }
-  }
-
-  /** @returns the private result line for that player's phone. */
-  private applyAction(sessionId: string, action: PlannedAction): string {
-    const player = this.state.players.get(sessionId);
-    if (!player) return "";
-    switch (action.tipo) {
-      case "mover":
-        return this.applyMove(player, action.zona);
-      case "buscar":
-        return this.applySearch(sessionId, player);
-      case "esperar":
-        this.narrate(`${player.name} se queda inmóvil, escuchando.`);
-        return "Esperas en silencio.";
-    }
-  }
-
-  private applyMove(player: PlayerState, zoneId: string): string {
-    // Bridge until real-time movement (plan step 3): a turn-based move teleports to
-    // the room's center so position and zone never disagree. Removed with actions.ts.
-    const def = this.zoneDef(zoneId);
-    if (def) this.placePlayer(player, def.rect.x + def.rect.ancho / 2, def.rect.z + def.rect.fondo / 2);
-    const zone = this.state.zones.get(zoneId);
-    this.narrate(`${player.name} entra en ${zone?.name ?? zoneId}.`);
-    return `Llegas a ${zone?.name ?? zoneId}.`;
-  }
-
-  private applySearch(sessionId: string, player: PlayerState): string {
-    const item = this.hidden.searchZone(sessionId, player.zone);
-    // Public line says WHAT happened, never the result (core design rule).
-    this.narrate(`${player.name} registra ${this.state.zones.get(player.zone)?.name ?? "la zona"}…`);
-    return item ? `Encontraste: ${item}` : "No encuentras nada.";
   }
 
   // ---------- helpers ----------
@@ -218,6 +171,10 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   private buildInitialState(): MansionState {
     const state = new MansionState();
     state.scenarioName = this.scenario.nombre;
+    state.phase = "espera";
+    // Schema numbers start undefined, not 0: `round += 1` would give NaN later.
+    state.round = 0;
+    state.secondsLeft = 0;
     for (const def of this.scenario.zonas) {
       const zone = new ZoneState();
       zone.name = def.nombre;
@@ -245,28 +202,14 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     return true;
   }
 
-  private zoneDef(id: string): ZoneDef | undefined {
-    return this.scenario.zonas.find((z) => z.id === id);
-  }
-
   private narrate(line: string): void {
     this.state.log.push(line);
     while (this.state.log.length > MAX_LOG_LINES) this.state.log.shift();
   }
 
   private sendPrivate(client: Client, aviso?: string): void {
-    const choice = this.hidden.choiceOf(client.sessionId);
-    const payload: PrivateUpdate = {
-      inventario: this.hidden.inventoryOf(client.sessionId),
-      eleccion: choice ? this.describeChoice(choice) : undefined,
-      aviso,
-    };
+    const payload: PrivateUpdate = { inventario: this.hidden.inventoryOf(client.sessionId), aviso };
     client.send("privado", payload);
-  }
-
-  private describeChoice(action: PlannedAction): string {
-    if (action.tipo === "mover") return `Ir a ${this.state.zones.get(action.zona)?.name ?? action.zona}`;
-    return action.tipo === "buscar" ? "Registrar la zona" : "Esperar";
   }
 
   /**
@@ -281,11 +224,4 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     }
     throw new Error("No se pudo generar un código de sala libre.");
   }
-}
-
-/** Clamps the TV's requested round length; garbage input falls back to the default. */
-function roundSeconds(raw: unknown): number {
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0) return DEFAULT_ROUND_SECONDS;
-  return Math.min(MAX_ROUND_SECONDS, Math.max(MIN_ROUND_SECONDS, Math.round(n)));
 }

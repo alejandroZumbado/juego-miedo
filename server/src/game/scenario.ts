@@ -7,7 +7,7 @@ export const DOOR_WIDTH = 1.2;
 const DOOR_CLEARANCE = 0.8;
 // Wall left on each side of a door, so the opening never eats a room corner.
 const DOOR_MIN_JAMB = 0.2;
-/** Player collision radius (same as client/src/proto/player.ts); the movement module takes it over in step 3. */
+/** Player collision radius (same as client/src/proto/player.ts). Here, not in movement.ts, because the spawn check needs it. */
 export const PLAYER_RADIUS = 0.3;
 // Players spawn on a ring around the start room's center so the TV shows separate dots, not one blob.
 const SPAWN_RING = 0.8;
@@ -214,6 +214,12 @@ export function spawnPoint(scenario: Scenario, slot: number): { x: number; z: nu
     x: start.rect.x + start.rect.ancho / 2 + SPAWN_RING * Math.sin(angle),
     z: start.rect.z + start.rect.fondo / 2 + SPAWN_RING * Math.cos(angle),
   };
+}
+
+/** World footprint of a piece of furniture of a loaded (already validated) scenario. */
+export function footprintOf(scenario: Scenario, zone: ZoneDef, f: FurnitureDef): Rect {
+  const model = scenario.modelos[f.modelo]; // Unknown models were rejected on load.
+  return footprint(zone.rect, f.x, f.z, f.giro, model.ancho, model.fondo);
 }
 
 function neighborsOf(zoneId: string, doors: DoorDef[]): string[] {
