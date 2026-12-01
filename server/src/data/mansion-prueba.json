@@ -2,14 +2,42 @@
   "id": "mansion-prueba",
   "nombre": "Mansión de prueba",
   "inicio": "vestibulo",
+  "modelos": {
+    "ropero": { "archivo": "GothicCabinet_01.glb", "ancho": 1.72, "fondo": 1.12 },
+    "comoda": { "archivo": "GothicCommode_01.glb", "ancho": 1.2, "fondo": 0.58 },
+    "sofa": { "archivo": "Sofa_01.glb", "ancho": 1.58, "fondo": 0.66 },
+    "mesa": { "archivo": "wooden_table_02.glb", "ancho": 1.14, "fondo": 0.7 }
+  },
   "zonas": [
-    { "id": "vestibulo", "nombre": "Vestíbulo", "vecinas": ["biblioteca", "comedor", "escalera"], "objetos": ["Vela gastada"] },
-    { "id": "biblioteca", "nombre": "Biblioteca", "vecinas": ["vestibulo", "estudio"], "objetos": ["Diario rasgado", "Lupa"] },
-    { "id": "estudio", "nombre": "Estudio", "vecinas": ["biblioteca"], "objetos": ["Llave oxidada"] },
-    { "id": "comedor", "nombre": "Comedor", "vecinas": ["vestibulo", "cocina"], "objetos": ["Cuchillo de plata"] },
-    { "id": "cocina", "nombre": "Cocina", "vecinas": ["comedor", "sotano"], "objetos": ["Sal", "Fósforos"] },
-    { "id": "sotano", "nombre": "Sótano", "vecinas": ["cocina"], "objetos": ["Medallón frío"] },
-    { "id": "escalera", "nombre": "Escalera", "vecinas": ["vestibulo", "atico"], "objetos": [] },
-    { "id": "atico", "nombre": "Ático", "vecinas": ["escalera"], "objetos": ["Muñeca sin ojos", "Carta sellada"] }
+    { "id": "estudio", "nombre": "Estudio", "rect": { "x": 0, "z": 0, "ancho": 8, "fondo": 6 }, "objetos": ["Llave oxidada"],
+      "muebles": [{ "id": "estudio-comoda", "nombre": "la cómoda", "modelo": "comoda", "x": 4, "z": 0.6, "giro": 0 }] },
+    { "id": "biblioteca", "nombre": "Biblioteca", "rect": { "x": 8, "z": 0, "ancho": 8, "fondo": 6 }, "objetos": ["Diario rasgado", "Lupa"],
+      "muebles": [
+        { "id": "biblioteca-ropero", "nombre": "el estante", "modelo": "ropero", "x": 2, "z": 0.8, "giro": 0 },
+        { "id": "biblioteca-mesa", "nombre": "la mesa de lectura", "modelo": "mesa", "x": 5.5, "z": 3, "giro": 0 }
+      ] },
+    { "id": "atico", "nombre": "Ático", "rect": { "x": 16, "z": 0, "ancho": 8, "fondo": 6 }, "objetos": ["Muñeca sin ojos", "Carta sellada"],
+      "muebles": [{ "id": "atico-ropero", "nombre": "el baúl", "modelo": "ropero", "x": 6, "z": 0.8, "giro": 0 }] },
+    { "id": "comedor", "nombre": "Comedor", "rect": { "x": 0, "z": 6, "ancho": 8, "fondo": 6 }, "objetos": ["Cuchillo de plata"],
+      "muebles": [
+        { "id": "comedor-mesa", "nombre": "la mesa larga", "modelo": "mesa", "x": 3.5, "z": 3, "giro": 0 },
+        { "id": "comedor-comoda", "nombre": "el aparador", "modelo": "comoda", "x": 0.5, "z": 4.5, "giro": 90 }
+      ] },
+    { "id": "vestibulo", "nombre": "Vestíbulo", "rect": { "x": 8, "z": 6, "ancho": 8, "fondo": 6 }, "objetos": ["Vela gastada"],
+      "muebles": [{ "id": "vestibulo-sofa", "nombre": "el sofá", "modelo": "sofa", "x": 4, "z": 5.2, "giro": 180 }] },
+    { "id": "escalera", "nombre": "Escalera", "rect": { "x": 16, "z": 6, "ancho": 8, "fondo": 6 }, "objetos": [], "muebles": [] },
+    { "id": "cocina", "nombre": "Cocina", "rect": { "x": 0, "z": 12, "ancho": 8, "fondo": 6 }, "objetos": ["Sal", "Fósforos"],
+      "muebles": [{ "id": "cocina-comoda", "nombre": "la alacena", "modelo": "comoda", "x": 2, "z": 5.5, "giro": 180 }] },
+    { "id": "sotano", "nombre": "Sótano", "rect": { "x": 8, "z": 12, "ancho": 8, "fondo": 6 }, "objetos": ["Medallón frío"],
+      "muebles": [{ "id": "sotano-ropero", "nombre": "el armario viejo", "modelo": "ropero", "x": 6, "z": 5.2, "giro": 180 }] }
+  ],
+  "puertas": [
+    { "entre": ["estudio", "biblioteca"] },
+    { "entre": ["biblioteca", "vestibulo"] },
+    { "entre": ["vestibulo", "comedor"] },
+    { "entre": ["vestibulo", "escalera"] },
+    { "entre": ["escalera", "atico"] },
+    { "entre": ["comedor", "cocina"] },
+    { "entre": ["cocina", "sotano"] }
   ]
 }
