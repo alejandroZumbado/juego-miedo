@@ -33,6 +33,8 @@ export interface MansionView {
 /** Mirror of server PrivateUpdate: only ever sent to its owner. */
 export interface PrivateUpdate {
   inventario: string[];
+  /** Furniture being searched right now (shown as progress in the 3D view, plan step 6). */
+  registrando?: string;
   aviso?: string;
 }
 

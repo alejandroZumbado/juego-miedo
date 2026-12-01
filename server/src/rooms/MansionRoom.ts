@@ -5,6 +5,7 @@ import { HiddenState } from "../game/hiddenState.ts";
 import { generateRoomCode } from "../game/roomCode.ts";
 import { buildColliders, parseMove, stepPosition, type MoveIntent } from "../game/movement.ts";
 import type { Rect } from "../game/scenarioGeometry.ts";
+import { buildSearchSpots, nearestSpot, SearchTracker, type SearchSpot } from "../game/search.ts";
 
 const MAX_PLAYERS = 10;
 const MAX_LOG_LINES = 30;
@@ -20,6 +21,8 @@ type Role = "tv" | "player";
 /** Private payload sent only to one phone. */
 export interface PrivateUpdate {
   inventario: readonly string[];
+  // Furniture being searched right now, so a reloaded phone can keep showing it.
+  registrando?: string;
   aviso?: string;
 }
 
@@ -37,6 +40,8 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   private scenario!: Scenario;
   private hidden!: HiddenState;
   private colliders!: Rect[];
+  private spots!: SearchSpot[];
+  private searches!: SearchTracker;
   // Latest stick input per player. Server-only: intent is not state anyone else needs.
   private readonly intents = new Map<string, MoveIntent>();
   private tvSessionId: string | null = null;
@@ -45,11 +50,14 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.roomId = await this.uniqueRoomCode();
     this.scenario = loadScenario();
     this.colliders = buildColliders(this.scenario);
+    this.spots = buildSearchSpots(this.scenario);
+    this.searches = new SearchTracker(this.clock);
     this.hidden = new HiddenState(this.scenario);
     this.setState(this.buildInitialState());
 
     this.onMessage("empezar", (client) => this.handleStart(client));
     this.onMessage("mover", (client, message: unknown) => this.handleMove(client, message));
+    this.onMessage("buscar", (client) => this.handleSearch(client));
     this.onMessage("listo", (client) => {
       if (this.state.players.has(client.sessionId)) this.sendPrivate(client);
     });
@@ -68,6 +76,8 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   onDrop(client: Client): void {
     // Otherwise the last stick input keeps the player walking into a wall while offline.
     this.intents.delete(client.sessionId);
+    // A search needs you present for its whole duration; an offline phone can't keep watch.
+    this.searches.cancel(client.sessionId);
     const player = this.state.players.get(client.sessionId);
     if (player) {
       player.connected = false;
@@ -95,6 +105,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
       return;
     }
     this.intents.delete(client.sessionId);
+    this.searches.cancel(client.sessionId);
     const player = this.state.players.get(client.sessionId);
     if (!player) return;
     this.narrate(`${player.name} abandona la mansión.`);
@@ -148,8 +159,38 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     const move = parseMove(message);
     if (!player || !move) return;
     this.intents.set(client.sessionId, { dx: move.dx, dz: move.dz });
+    // Searching means standing still: any real stick push (not just turning) abandons it.
+    if (Math.hypot(move.dx, move.dz) > 0.1 && this.searches.cancel(client.sessionId)) {
+      this.sendPrivate(client, "Dejas de registrar.");
+    }
     // Facing is cosmetic (flashlight direction), so the phone's value is trusted as-is.
     if (move.facing !== undefined) player.facing = move.facing;
+  }
+
+  /**
+   * Starts searching the closest furniture in reach. The TV narrates WHO searches WHAT;
+   * the result goes only to that phone after SEARCH_SECONDS (core design rule).
+   */
+  private handleSearch(client: Client): void {
+    const player = this.state.players.get(client.sessionId);
+    if (!player) return;
+    if (this.state.phase !== "explorando") return this.sendPrivate(client, "La partida aún no empieza.");
+    const spot = nearestSpot(this.spots, player.zone, player.x, player.z);
+    if (!spot) return this.sendPrivate(client, "No hay nada que registrar cerca.");
+
+    // Stop walking: otherwise a held stick would cancel the search on the next message.
+    this.intents.delete(client.sessionId);
+    this.searches.start(client.sessionId, spot, () => this.finishSearch(client.sessionId, spot));
+    this.narrate(`${player.name} registra ${spot.nombre}…`);
+    this.sendPrivate(client, `Registras ${spot.nombre}…`);
+  }
+
+  /** Loot is still drawn per room (any furniture of the room can hold the room's items). */
+  private finishSearch(sessionId: string, spot: SearchSpot): void {
+    const item = this.hidden.searchZone(sessionId, spot.zona);
+    const client = this.clients.getById(sessionId);
+    // Cancelled on drop, so the client should be here; if not, the item is still in the inventory.
+    if (client) this.sendPrivate(client, item ? `En ${spot.nombre} encuentras: ${item}` : `${capitalize(spot.nombre)}: nada.`);
   }
 
   /** Fixed-rate tick: applies every intent with collision. Nobody moves in the lobby. */
@@ -208,7 +249,11 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   }
 
   private sendPrivate(client: Client, aviso?: string): void {
-    const payload: PrivateUpdate = { inventario: this.hidden.inventoryOf(client.sessionId), aviso };
+    const payload: PrivateUpdate = {
+      inventario: this.hidden.inventoryOf(client.sessionId),
+      registrando: this.searches.spotOf(client.sessionId)?.nombre,
+      aviso,
+    };
     client.send("privado", payload);
   }
 
@@ -224,4 +269,8 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     }
     throw new Error("No se pudo generar un código de sala libre.");
   }
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
