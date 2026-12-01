@@ -1,6 +1,6 @@
 import { Room, matchMaker, type Client } from "colyseus";
 import { MansionState, PlayerState, ZoneState } from "../state.ts";
-import { loadScenario, type Scenario, type ZoneDef } from "../game/scenario.ts";
+import { loadScenario, spawnPoint, zoneAt, type Scenario, type ZoneDef } from "../game/scenario.ts";
 import { HiddenState } from "../game/hiddenState.ts";
 import { generateRoomCode } from "../game/roomCode.ts";
 import { parseAction, shuffled, type PlannedAction } from "../game/actions.ts";
@@ -132,7 +132,9 @@ export class MansionRoom extends Room<{ state: MansionState }> {
 
     const player = new PlayerState();
     player.name = name;
-    player.zone = this.scenario.inicio;
+    const spawn = spawnPoint(this.scenario, this.state.players.size);
+    this.placePlayer(player, spawn.x, spawn.z);
+    player.facing = 0; // Facing the camera (south), like the prototype.
     player.sanity = 100;
     player.connected = true;
     player.hasChosen = false;
@@ -195,9 +197,11 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   }
 
   private applyMove(player: PlayerState, zoneId: string): string {
-    player.zone = zoneId;
+    // Bridge until real-time movement (plan step 3): a turn-based move teleports to
+    // the room's center so position and zone never disagree. Removed with actions.ts.
+    const def = this.zoneDef(zoneId);
+    if (def) this.placePlayer(player, def.rect.x + def.rect.ancho / 2, def.rect.z + def.rect.fondo / 2);
     const zone = this.state.zones.get(zoneId);
-    if (zone) zone.explored = true;
     this.narrate(`${player.name} entra en ${zone?.name ?? zoneId}.`);
     return `Llegas a ${zone?.name ?? zoneId}.`;
   }
@@ -222,6 +226,23 @@ export class MansionRoom extends Room<{ state: MansionState }> {
       state.zones.set(def.id, zone);
     }
     return state;
+  }
+
+  /**
+   * Single place that moves a player: zone is always derived from position, so the
+   * two can't drift apart (the TV map and loot-by-zone both trust `zone`).
+   * @returns true if the player entered a different room.
+   */
+  private placePlayer(player: PlayerState, x: number, z: number): boolean {
+    player.x = x;
+    player.z = z;
+    const zone = zoneAt(this.scenario, x, z);
+    // Outside every room should be impossible (walls); keep the last zone rather than an empty one.
+    if (!zone || zone.id === player.zone) return false;
+    player.zone = zone.id;
+    const zoneState = this.state.zones.get(zone.id);
+    if (zoneState) zoneState.explored = true;
+    return true;
   }
 
   private zoneDef(id: string): ZoneDef | undefined {

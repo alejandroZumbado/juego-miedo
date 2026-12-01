@@ -6,7 +6,13 @@ import { schema, t, type SchemaType } from "@colyseus/schema";
 
 export const PlayerState = schema({
   name: t.string(),
+  // Derived from (x, z) by the server; never set it directly (see MansionRoom.placePlayer).
   zone: t.string(),
+  // World position in meters + heading in radians (atan2(dx, dz), 0 = facing +Z / south,
+  // same as Three.js rotation.y). Public for now: the TV draws everyone (plan step 8 hides secret roles).
+  x: t.float32(),
+  z: t.float32(),
+  facing: t.float32(),
   sanity: t.uint8(),
   connected: t.boolean(),
   // Public on purpose: the TV shows WHO already chose, never WHAT (choice lives server-side).

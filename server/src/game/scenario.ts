@@ -7,6 +7,11 @@ export const DOOR_WIDTH = 1.2;
 const DOOR_CLEARANCE = 0.8;
 // Wall left on each side of a door, so the opening never eats a room corner.
 const DOOR_MIN_JAMB = 0.2;
+/** Player collision radius (same as client/src/proto/player.ts); the movement module takes it over in step 3. */
+export const PLAYER_RADIUS = 0.3;
+// Players spawn on a ring around the start room's center so the TV shows separate dots, not one blob.
+const SPAWN_RING = 0.8;
+const SPAWN_SLOTS = 10;
 
 /** 3D model catalog entry: real footprint (meters) measured from the GLB. */
 export interface ModelDef {
@@ -89,6 +94,7 @@ export function buildScenario(file: ScenarioFile): Scenario {
   const footprints = checkFurniture(file, errors);
   const puertas = buildDoors(file, byId, errors);
   checkDoorsClear(puertas, footprints, errors);
+  checkSpawnClear(byId.get(file.inicio), footprints, errors);
 
   if (errors.length > 0) {
     throw new Error(`Escenario ${file.id} inválido:\n- ${errors.join("\n- ")}`);
@@ -180,6 +186,34 @@ function checkDoorsClear(doors: DoorDef[], footprints: Map<string, Rect>, errors
       if (rectsOverlap(clear, rect)) errors.push(`mueble "${id}" bloquea la puerta ${door.entre.join("↔")}`);
     }
   }
+}
+
+/** Nobody may spawn inside furniture: the whole spawn ring (plus body radius) must be free. */
+function checkSpawnClear(start: ZoneFile | undefined, footprints: Map<string, Rect>, errors: string[]): void {
+  if (!start) return; // Unknown start zone is already reported.
+  const size = 2 * (SPAWN_RING + PLAYER_RADIUS);
+  const area = rectAround(start.rect.x + start.rect.ancho / 2, start.rect.z + start.rect.fondo / 2, size, size);
+  if (!rectInside(area, start.rect)) errors.push(`"${start.id}" es muy chico para la zona de aparición`);
+  for (const [id, rect] of footprints) {
+    if (rectsOverlap(area, rect)) errors.push(`mueble "${id}" ocupa la zona de aparición de "${start.id}"`);
+  }
+}
+
+/** Room containing the point (edges count, so a player standing in a doorway belongs to one of the two). */
+export function zoneAt(scenario: Scenario, x: number, z: number): ZoneDef | undefined {
+  return scenario.zonas.find(
+    ({ rect: r }) => x >= r.x && x <= r.x + r.ancho && z >= r.z && z <= r.z + r.fondo,
+  );
+}
+
+/** Spawn position for the n-th player joining, on a ring around the start room's center. */
+export function spawnPoint(scenario: Scenario, slot: number): { x: number; z: number } {
+  const start = scenario.zonas.find((z) => z.id === scenario.inicio)!; // Validated on load.
+  const angle = ((slot % SPAWN_SLOTS) / SPAWN_SLOTS) * 2 * Math.PI;
+  return {
+    x: start.rect.x + start.rect.ancho / 2 + SPAWN_RING * Math.sin(angle),
+    z: start.rect.z + start.rect.fondo / 2 + SPAWN_RING * Math.cos(angle),
+  };
 }
 
 function neighborsOf(zoneId: string, doors: DoorDef[]): string[] {

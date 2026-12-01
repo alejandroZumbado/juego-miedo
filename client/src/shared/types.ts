@@ -6,6 +6,9 @@ export type Phase = "espera" | "eligiendo" | "resolviendo";
 export interface PlayerView {
   name: string;
   zone: string;
+  x: number;
+  z: number;
+  facing: number;
   sanity: number;
   connected: boolean;
   hasChosen: boolean;
