@@ -3,41 +3,1333 @@
   "nombre": "Mansión de prueba",
   "inicio": "vestibulo",
   "modelos": {
-    "ropero": { "archivo": "GothicCabinet_01.glb", "ancho": 1.72, "fondo": 1.12 },
-    "comoda": { "archivo": "GothicCommode_01.glb", "ancho": 1.2, "fondo": 0.58 },
-    "sofa": { "archivo": "Sofa_01.glb", "ancho": 1.58, "fondo": 0.66 },
-    "mesa": { "archivo": "wooden_table_02.glb", "ancho": 1.14, "fondo": 0.7 }
+    "ropero": {
+      "archivo": "GothicCabinet_01.glb",
+      "ancho": 1.72,
+      "fondo": 1.12
+    },
+    "comoda": {
+      "archivo": "GothicCommode_01.glb",
+      "ancho": 1.2,
+      "fondo": 0.58
+    },
+    "sofa": {
+      "archivo": "Sofa_01.glb",
+      "ancho": 1.58,
+      "fondo": 0.66
+    },
+    "mesa": {
+      "archivo": "wooden_table_02.glb",
+      "ancho": 1.14,
+      "fondo": 0.7
+    },
+    "antique_ceramic_vase_01": {
+      "archivo": "antique_ceramic_vase_01.glb",
+      "ancho": 0.25,
+      "fondo": 0.26
+    },
+    "armchair_01": {
+      "archivo": "ArmChair_01.glb",
+      "ancho": 0.85,
+      "fondo": 0.77
+    },
+    "book_encyclopedia_set_01": {
+      "archivo": "book_encyclopedia_set_01.glb",
+      "ancho": 0.55,
+      "fondo": 0.16
+    },
+    "brass_candleholders": {
+      "archivo": "brass_candleholders.glb",
+      "ancho": 1.06,
+      "fondo": 0.37
+    },
+    "brass_goblets": {
+      "archivo": "brass_goblets.glb",
+      "ancho": 0.45,
+      "fondo": 0.3
+    },
+    "brass_pan_01": {
+      "archivo": "brass_pan_01.glb",
+      "ancho": 0.19,
+      "fondo": 0.45
+    },
+    "brass_pot_01": {
+      "archivo": "brass_pot_01.glb",
+      "ancho": 0.3,
+      "fondo": 0.3
+    },
+    "can_rusted": {
+      "archivo": "can_rusted.glb",
+      "ancho": 0.12,
+      "fondo": 0.12
+    },
+    "carved_wooden_plate": {
+      "archivo": "carved_wooden_plate.glb",
+      "ancho": 0.27,
+      "fondo": 0.27
+    },
+    "chess_set": {
+      "archivo": "chess_set.glb",
+      "ancho": 0.55,
+      "fondo": 0.55
+    },
+    "classicconsole_01": {
+      "archivo": "ClassicConsole_01.glb",
+      "ancho": 1.54,
+      "fondo": 0.59
+    },
+    "dining_chair_02": {
+      "archivo": "dining_chair_02.glb",
+      "ancho": 0.44,
+      "fondo": 0.58
+    },
+    "fancy_picture_frame_01": {
+      "archivo": "fancy_picture_frame_01.glb",
+      "ancho": 0.6,
+      "fondo": 0.02
+    },
+    "fancy_picture_frame_02": {
+      "archivo": "fancy_picture_frame_02.glb",
+      "ancho": 0.66,
+      "fondo": 0.09
+    },
+    "hanging_picture_frame_01": {
+      "archivo": "hanging_picture_frame_01.glb",
+      "ancho": 0.59,
+      "fondo": 0.02
+    },
+    "hanging_picture_frame_02": {
+      "archivo": "hanging_picture_frame_02.glb",
+      "ancho": 0.75,
+      "fondo": 0.03
+    },
+    "hanging_picture_frame_03": {
+      "archivo": "hanging_picture_frame_03.glb",
+      "ancho": 0.39,
+      "fondo": 0.03
+    },
+    "horse_head": {
+      "archivo": "horse_head.glb",
+      "ancho": 0.21,
+      "fondo": 0.33
+    },
+    "jug_01": {
+      "archivo": "jug_01.glb",
+      "ancho": 0.28,
+      "fondo": 0.17
+    },
+    "lantern_01": {
+      "archivo": "Lantern_01.glb",
+      "ancho": 0.12,
+      "fondo": 0.1
+    },
+    "mantel_clock_01": {
+      "archivo": "mantel_clock_01.glb",
+      "ancho": 0.34,
+      "fondo": 0.13
+    },
+    "marble_bust_01": {
+      "archivo": "marble_bust_01.glb",
+      "ancho": 0.27,
+      "fondo": 0.3
+    },
+    "mousetrap": {
+      "archivo": "mousetrap.glb",
+      "ancho": 0.06,
+      "fondo": 0.1
+    },
+    "old_bed_frame": {
+      "archivo": "old_bed_frame.glb",
+      "ancho": 0.9,
+      "fondo": 2.0
+    },
+    "ornate_mirror_01": {
+      "archivo": "ornate_mirror_01.glb",
+      "ancho": 0.49,
+      "fondo": 0.03
+    },
+    "ottoman_01": {
+      "archivo": "Ottoman_01.glb",
+      "ancho": 0.88,
+      "fondo": 0.62
+    },
+    "painted_wooden_bench": {
+      "archivo": "painted_wooden_bench.glb",
+      "ancho": 1.16,
+      "fondo": 0.5
+    },
+    "painted_wooden_cabinet": {
+      "archivo": "painted_wooden_cabinet.glb",
+      "ancho": 1.19,
+      "fondo": 0.62
+    },
+    "painted_wooden_chair_02": {
+      "archivo": "painted_wooden_chair_02.glb",
+      "ancho": 0.64,
+      "fondo": 0.66
+    },
+    "painted_wooden_shelves": {
+      "archivo": "painted_wooden_shelves.glb",
+      "ancho": 0.51,
+      "fondo": 0.37
+    },
+    "pot_enamel_01": {
+      "archivo": "pot_enamel_01.glb",
+      "ancho": 0.26,
+      "fondo": 0.18
+    },
+    "round_spectacles": {
+      "archivo": "round_spectacles.glb",
+      "ancho": 0.16,
+      "fondo": 0.15
+    },
+    "rusted_spade_01": {
+      "archivo": "rusted_spade_01.glb",
+      "ancho": 0.17,
+      "fondo": 0.05
+    },
+    "scandinavian_masonry_heater": {
+      "archivo": "scandinavian_masonry_heater.glb",
+      "ancho": 1.17,
+      "fondo": 1.33
+    },
+    "side_table_01": {
+      "archivo": "side_table_01.glb",
+      "ancho": 0.55,
+      "fondo": 0.45
+    },
+    "side_table_tall_01": {
+      "archivo": "side_table_tall_01.glb",
+      "ancho": 0.38,
+      "fondo": 0.38
+    },
+    "spinning_wheel_01": {
+      "archivo": "spinning_wheel_01.glb",
+      "ancho": 0.49,
+      "fondo": 1.03
+    },
+    "stairs_01": {
+      "archivo": "stairs_01.glb",
+      "ancho": 1.3,
+      "fondo": 3.0
+    },
+    "standing_picture_frame_01": {
+      "archivo": "standing_picture_frame_01.glb",
+      "ancho": 0.1,
+      "fondo": 0.2
+    },
+    "tea_set_01": {
+      "archivo": "tea_set_01.glb",
+      "ancho": 0.92,
+      "fondo": 0.48
+    },
+    "throw_pillows_01": {
+      "archivo": "throw_pillows_01.glb",
+      "ancho": 0.94,
+      "fondo": 0.45
+    },
+    "treasure_chest": {
+      "archivo": "treasure_chest.glb",
+      "ancho": 0.95,
+      "fondo": 0.53
+    },
+    "vintage_cabinet_01": {
+      "archivo": "vintage_cabinet_01.glb",
+      "ancho": 2.02,
+      "fondo": 0.67
+    },
+    "vintage_grandfather_clock_01": {
+      "archivo": "vintage_grandfather_clock_01.glb",
+      "ancho": 0.63,
+      "fondo": 0.43
+    },
+    "vintage_oil_lamp": {
+      "archivo": "vintage_oil_lamp.glb",
+      "ancho": 0.22,
+      "fondo": 0.22
+    },
+    "vintage_suitcase": {
+      "archivo": "vintage_suitcase.glb",
+      "ancho": 1.62,
+      "fondo": 0.24
+    },
+    "wicker_basket_01": {
+      "archivo": "wicker_basket_01.glb",
+      "ancho": 0.38,
+      "fondo": 0.29
+    },
+    "wine_barrel_01": {
+      "archivo": "wine_barrel_01.glb",
+      "ancho": 0.76,
+      "fondo": 0.76
+    },
+    "wine_bottles_01": {
+      "archivo": "wine_bottles_01.glb",
+      "ancho": 0.68,
+      "fondo": 0.08
+    },
+    "wooden_bookshelf_worn": {
+      "archivo": "wooden_bookshelf_worn.glb",
+      "ancho": 1.37,
+      "fondo": 0.58
+    },
+    "wooden_bowl_01": {
+      "archivo": "wooden_bowl_01.glb",
+      "ancho": 0.31,
+      "fondo": 0.31
+    },
+    "wooden_bucket_02": {
+      "archivo": "wooden_bucket_02.glb",
+      "ancho": 0.61,
+      "fondo": 0.61
+    },
+    "wooden_candlestick": {
+      "archivo": "wooden_candlestick.glb",
+      "ancho": 0.1,
+      "fondo": 0.1
+    },
+    "wooden_crate_01": {
+      "archivo": "wooden_crate_01.glb",
+      "ancho": 0.82,
+      "fondo": 0.41
+    },
+    "wooden_crate_02": {
+      "archivo": "wooden_crate_02.glb",
+      "ancho": 0.53,
+      "fondo": 1.17
+    },
+    "wooden_cutting_board": {
+      "archivo": "wooden_cutting_board.glb",
+      "ancho": 0.45,
+      "fondo": 0.25
+    },
+    "wooden_stool_01": {
+      "archivo": "wooden_stool_01.glb",
+      "ancho": 0.42,
+      "fondo": 0.44
+    },
+    "wooden_table_02": {
+      "archivo": "wooden_table_02.glb",
+      "ancho": 1.13,
+      "fondo": 0.71
+    },
+    "woodenchair_01": {
+      "archivo": "WoodenChair_01.glb",
+      "ancho": 0.69,
+      "fondo": 0.65
+    },
+    "woodentable_03": {
+      "archivo": "WoodenTable_03.glb",
+      "ancho": 1.33,
+      "fondo": 0.58
+    },
+    "yellow_onion": {
+      "archivo": "yellow_onion.glb",
+      "ancho": 0.07,
+      "fondo": 0.07
+    }
   },
   "zonas": [
-    { "id": "estudio", "nombre": "Estudio", "rect": { "x": 0, "z": 0, "ancho": 8, "fondo": 6 }, "objetos": ["Llave oxidada"],
-      "muebles": [{ "id": "estudio-comoda", "nombre": "la cómoda", "modelo": "comoda", "x": 4, "z": 0.6, "giro": 0 }] },
-    { "id": "biblioteca", "nombre": "Biblioteca", "rect": { "x": 8, "z": 0, "ancho": 8, "fondo": 6 }, "objetos": ["Diario rasgado", "Lupa"],
+    {
+      "id": "estudio",
+      "nombre": "Estudio",
+      "rect": {
+        "x": 0,
+        "z": 0,
+        "ancho": 8,
+        "fondo": 6
+      },
       "muebles": [
-        { "id": "biblioteca-ropero", "nombre": "el estante", "modelo": "ropero", "x": 2, "z": 0.8, "giro": 0 },
-        { "id": "biblioteca-mesa", "nombre": "la mesa de lectura", "modelo": "mesa", "x": 5.5, "z": 3, "giro": 0 }
-      ] },
-    { "id": "atico", "nombre": "Ático", "rect": { "x": 16, "z": 0, "ancho": 8, "fondo": 6 }, "objetos": ["Muñeca sin ojos", "Carta sellada"],
-      "muebles": [{ "id": "atico-ropero", "nombre": "el baúl", "modelo": "ropero", "x": 6, "z": 0.8, "giro": 0 }] },
-    { "id": "comedor", "nombre": "Comedor", "rect": { "x": 0, "z": 6, "ancho": 8, "fondo": 6 }, "objetos": ["Cuchillo de plata"],
+        {
+          "id": "estudio-comoda",
+          "nombre": "la cómoda",
+          "modelo": "comoda",
+          "x": 4,
+          "z": 0.6,
+          "giro": 0,
+          "objetos": [
+            "Llave oxidada"
+          ]
+        }
+      ],
+      "decoracion": [
+        {
+          "modelo": "classicconsole_01",
+          "x": 0.45,
+          "z": 2.5,
+          "giro": 90
+        },
+        {
+          "modelo": "woodenchair_01",
+          "x": 1.25,
+          "z": 2.5,
+          "giro": 270
+        },
+        {
+          "modelo": "vintage_oil_lamp",
+          "x": 0.45,
+          "z": 1.95,
+          "giro": 0,
+          "y": 0.95
+        },
+        {
+          "modelo": "book_encyclopedia_set_01",
+          "x": 0.45,
+          "z": 2.85,
+          "giro": 90,
+          "y": 0.95
+        },
+        {
+          "modelo": "round_spectacles",
+          "x": 0.5,
+          "z": 2.4,
+          "giro": 30,
+          "y": 0.95
+        },
+        {
+          "modelo": "wooden_bookshelf_worn",
+          "x": 1.6,
+          "z": 0.45,
+          "giro": 0
+        },
+        {
+          "modelo": "wooden_bookshelf_worn",
+          "x": 6.6,
+          "z": 0.45,
+          "giro": 0
+        },
+        {
+          "modelo": "mantel_clock_01",
+          "x": 4.0,
+          "z": 0.55,
+          "giro": 0,
+          "y": 1.21
+        },
+        {
+          "modelo": "fancy_picture_frame_02",
+          "x": 4.0,
+          "z": 0.12,
+          "giro": 0,
+          "y": 1.45
+        },
+        {
+          "modelo": "armchair_01",
+          "x": 7.2,
+          "z": 4.9,
+          "giro": 270
+        },
+        {
+          "modelo": "side_table_01",
+          "x": 6.3,
+          "z": 5.5,
+          "giro": 0
+        },
+        {
+          "modelo": "vintage_oil_lamp",
+          "x": 6.3,
+          "z": 5.5,
+          "giro": 0,
+          "y": 0.55
+        },
+        {
+          "modelo": "ottoman_01",
+          "x": 5.0,
+          "z": 4.8,
+          "giro": 0
+        }
+      ],
+      "alfombras": [
+        {
+          "x": 4.2,
+          "z": 3.3,
+          "ancho": 2.4,
+          "fondo": 1.8,
+          "textura": "dirty_carpet"
+        }
+      ]
+    },
+    {
+      "id": "biblioteca",
+      "nombre": "Biblioteca",
+      "rect": {
+        "x": 8,
+        "z": 0,
+        "ancho": 8,
+        "fondo": 6
+      },
       "muebles": [
-        { "id": "comedor-mesa", "nombre": "la mesa larga", "modelo": "mesa", "x": 3.5, "z": 3, "giro": 0 },
-        { "id": "comedor-comoda", "nombre": "el aparador", "modelo": "comoda", "x": 0.5, "z": 4.5, "giro": 90 }
-      ] },
-    { "id": "vestibulo", "nombre": "Vestíbulo", "rect": { "x": 8, "z": 6, "ancho": 8, "fondo": 6 }, "objetos": ["Vela gastada"],
-      "muebles": [{ "id": "vestibulo-sofa", "nombre": "el sofá", "modelo": "sofa", "x": 4, "z": 5.2, "giro": 180 }] },
-    { "id": "escalera", "nombre": "Escalera", "rect": { "x": 16, "z": 6, "ancho": 8, "fondo": 6 }, "objetos": [], "muebles": [] },
-    { "id": "cocina", "nombre": "Cocina", "rect": { "x": 0, "z": 12, "ancho": 8, "fondo": 6 }, "objetos": ["Sal", "Fósforos"],
-      "muebles": [{ "id": "cocina-comoda", "nombre": "la alacena", "modelo": "comoda", "x": 2, "z": 5.5, "giro": 180 }] },
-    { "id": "sotano", "nombre": "Sótano", "rect": { "x": 8, "z": 12, "ancho": 8, "fondo": 6 }, "objetos": ["Medallón frío"],
-      "muebles": [{ "id": "sotano-ropero", "nombre": "el armario viejo", "modelo": "ropero", "x": 6, "z": 5.2, "giro": 180 }] }
+        {
+          "id": "biblioteca-ropero",
+          "nombre": "el estante",
+          "modelo": "ropero",
+          "x": 2,
+          "z": 0.8,
+          "giro": 0,
+          "objetos": [
+            "Lupa"
+          ]
+        },
+        {
+          "id": "biblioteca-mesa",
+          "nombre": "la mesa de lectura",
+          "modelo": "mesa",
+          "x": 5.5,
+          "z": 3,
+          "giro": 0,
+          "objetos": [
+            "Diario rasgado"
+          ]
+        }
+      ],
+      "decoracion": [
+        {
+          "modelo": "wooden_bookshelf_worn",
+          "x": 4.4,
+          "z": 0.45,
+          "giro": 0
+        },
+        {
+          "modelo": "wooden_bookshelf_worn",
+          "x": 6.4,
+          "z": 0.45,
+          "giro": 0
+        },
+        {
+          "modelo": "wooden_bookshelf_worn",
+          "x": 7.55,
+          "z": 2.6,
+          "giro": 270
+        },
+        {
+          "modelo": "hanging_picture_frame_01",
+          "x": 3.28,
+          "z": 0.12,
+          "giro": 0,
+          "y": 1.2
+        },
+        {
+          "modelo": "dining_chair_02",
+          "x": 5.5,
+          "z": 3.75,
+          "giro": 180
+        },
+        {
+          "modelo": "standing_picture_frame_01",
+          "x": 5.1,
+          "z": 2.85,
+          "giro": 20,
+          "y": 0.8
+        },
+        {
+          "modelo": "book_encyclopedia_set_01",
+          "x": 5.8,
+          "z": 2.9,
+          "giro": 10,
+          "y": 0.8
+        },
+        {
+          "modelo": "armchair_01",
+          "x": 1.4,
+          "z": 4.5,
+          "giro": 90
+        },
+        {
+          "modelo": "side_table_tall_01",
+          "x": 1.4,
+          "z": 3.75,
+          "giro": 0
+        },
+        {
+          "modelo": "vintage_oil_lamp",
+          "x": 1.4,
+          "z": 3.75,
+          "giro": 0,
+          "y": 0.76
+        },
+        {
+          "modelo": "ottoman_01",
+          "x": 2.6,
+          "z": 4.5,
+          "giro": 0
+        },
+        {
+          "modelo": "chess_set",
+          "x": 2.6,
+          "z": 4.5,
+          "giro": 12,
+          "y": 0.62
+        }
+      ],
+      "alfombras": [
+        {
+          "x": 4.6,
+          "z": 3.3,
+          "ancho": 3.0,
+          "fondo": 2.0,
+          "textura": "dirty_carpet"
+        }
+      ]
+    },
+    {
+      "id": "atico",
+      "nombre": "Ático",
+      "rect": {
+        "x": 16,
+        "z": 0,
+        "ancho": 8,
+        "fondo": 6
+      },
+      "muebles": [
+        {
+          "id": "atico-ropero",
+          "nombre": "el baúl",
+          "modelo": "ropero",
+          "x": 6,
+          "z": 0.8,
+          "giro": 0,
+          "objetos": [
+            "Muñeca sin ojos",
+            "Carta sellada"
+          ]
+        }
+      ],
+      "decoracion": [
+        {
+          "modelo": "old_bed_frame",
+          "x": 1.0,
+          "z": 1.4,
+          "giro": 0
+        },
+        {
+          "modelo": "vintage_suitcase",
+          "x": 3.0,
+          "z": 0.42,
+          "giro": 0
+        },
+        {
+          "modelo": "ornate_mirror_01",
+          "x": 4.3,
+          "z": 0.12,
+          "giro": 0,
+          "y": 0.55
+        },
+        {
+          "modelo": "spinning_wheel_01",
+          "x": 2.6,
+          "z": 3.4,
+          "giro": 90
+        },
+        {
+          "modelo": "treasure_chest",
+          "x": 7.2,
+          "z": 2.4,
+          "giro": 270
+        },
+        {
+          "modelo": "lantern_01",
+          "x": 7.2,
+          "z": 2.2,
+          "giro": 0,
+          "y": 0.62
+        },
+        {
+          "modelo": "wooden_crate_01",
+          "x": 7.3,
+          "z": 4.8,
+          "giro": 0
+        },
+        {
+          "modelo": "wooden_crate_02",
+          "x": 6.2,
+          "z": 5.3,
+          "giro": 90
+        },
+        {
+          "modelo": "painted_wooden_chair_02",
+          "x": 1.8,
+          "z": 4.6,
+          "giro": 90
+        },
+        {
+          "modelo": "marble_bust_01",
+          "x": 0.6,
+          "z": 4.9,
+          "giro": 90
+        },
+        {
+          "modelo": "wicker_basket_01",
+          "x": 3.6,
+          "z": 1.4,
+          "giro": 25,
+          "solido": false
+        },
+        {
+          "modelo": "mousetrap",
+          "x": 5.0,
+          "z": 2.0,
+          "giro": 40,
+          "solido": false
+        }
+      ],
+      "alfombras": [],
+      "piso": "weathered_brown_planks",
+      "pared": "weathered_brown_planks"
+    },
+    {
+      "id": "comedor",
+      "nombre": "Comedor",
+      "rect": {
+        "x": 0,
+        "z": 6,
+        "ancho": 8,
+        "fondo": 6
+      },
+      "muebles": [
+        {
+          "id": "comedor-mesa",
+          "nombre": "la mesa larga",
+          "modelo": "mesa",
+          "x": 3.5,
+          "z": 3,
+          "giro": 0
+        },
+        {
+          "id": "comedor-comoda",
+          "nombre": "el aparador",
+          "modelo": "comoda",
+          "x": 0.5,
+          "z": 4.5,
+          "giro": 90,
+          "objetos": [
+            "Cuchillo de plata"
+          ]
+        }
+      ],
+      "decoracion": [
+        {
+          "modelo": "wooden_table_02",
+          "x": 4.66,
+          "z": 3.0,
+          "giro": 0
+        },
+        {
+          "modelo": "dining_chair_02",
+          "x": 3.0,
+          "z": 2.3,
+          "giro": 0
+        },
+        {
+          "modelo": "dining_chair_02",
+          "x": 4.1,
+          "z": 2.3,
+          "giro": 0
+        },
+        {
+          "modelo": "dining_chair_02",
+          "x": 5.1,
+          "z": 2.3,
+          "giro": 0
+        },
+        {
+          "modelo": "dining_chair_02",
+          "x": 3.0,
+          "z": 3.7,
+          "giro": 180
+        },
+        {
+          "modelo": "dining_chair_02",
+          "x": 4.1,
+          "z": 3.7,
+          "giro": 180
+        },
+        {
+          "modelo": "dining_chair_02",
+          "x": 5.2,
+          "z": 4.15,
+          "giro": 180
+        },
+        {
+          "modelo": "dining_chair_02",
+          "x": 2.3,
+          "z": 3.0,
+          "giro": 90
+        },
+        {
+          "modelo": "brass_candleholders",
+          "x": 4.1,
+          "z": 3.0,
+          "giro": 0,
+          "y": 0.8
+        },
+        {
+          "modelo": "tea_set_01",
+          "x": 3.3,
+          "z": 3.0,
+          "giro": 0,
+          "y": 0.8
+        },
+        {
+          "modelo": "brass_goblets",
+          "x": 4.9,
+          "z": 3.05,
+          "giro": 0,
+          "y": 0.8
+        },
+        {
+          "modelo": "carved_wooden_plate",
+          "x": 3.0,
+          "z": 2.75,
+          "giro": 0,
+          "y": 0.8
+        },
+        {
+          "modelo": "carved_wooden_plate",
+          "x": 5.1,
+          "z": 2.75,
+          "giro": 0,
+          "y": 0.8
+        },
+        {
+          "modelo": "carved_wooden_plate",
+          "x": 4.1,
+          "z": 3.25,
+          "giro": 0,
+          "y": 0.8
+        },
+        {
+          "modelo": "painted_wooden_cabinet",
+          "x": 2.0,
+          "z": 0.45,
+          "giro": 0
+        },
+        {
+          "modelo": "vintage_grandfather_clock_01",
+          "x": 6.5,
+          "z": 0.35,
+          "giro": 0
+        },
+        {
+          "modelo": "fancy_picture_frame_01",
+          "x": 4.2,
+          "z": 0.12,
+          "giro": 0,
+          "y": 1.5
+        },
+        {
+          "modelo": "wine_bottles_01",
+          "x": 0.5,
+          "z": 4.5,
+          "giro": 90,
+          "y": 1.21
+        }
+      ],
+      "alfombras": [
+        {
+          "x": 4.07,
+          "z": 3.0,
+          "ancho": 3.6,
+          "fondo": 2.4,
+          "textura": "dirty_carpet"
+        }
+      ]
+    },
+    {
+      "id": "vestibulo",
+      "nombre": "Vestíbulo",
+      "rect": {
+        "x": 8,
+        "z": 6,
+        "ancho": 8,
+        "fondo": 6
+      },
+      "muebles": [
+        {
+          "id": "vestibulo-sofa",
+          "nombre": "el sofá",
+          "modelo": "sofa",
+          "x": 4,
+          "z": 5.2,
+          "giro": 180,
+          "objetos": [
+            "Vela gastada"
+          ]
+        }
+      ],
+      "decoracion": [
+        {
+          "modelo": "classicconsole_01",
+          "x": 1.8,
+          "z": 0.45,
+          "giro": 0
+        },
+        {
+          "modelo": "antique_ceramic_vase_01",
+          "x": 1.35,
+          "z": 0.45,
+          "giro": 0,
+          "y": 0.95
+        },
+        {
+          "modelo": "wooden_candlestick",
+          "x": 2.3,
+          "z": 0.45,
+          "giro": 0,
+          "y": 0.95
+        },
+        {
+          "modelo": "ornate_mirror_01",
+          "x": 1.8,
+          "z": 0.12,
+          "giro": 0,
+          "y": 1.3
+        },
+        {
+          "modelo": "vintage_grandfather_clock_01",
+          "x": 6.6,
+          "z": 0.35,
+          "giro": 0
+        },
+        {
+          "modelo": "hanging_picture_frame_03",
+          "x": 5.6,
+          "z": 0.12,
+          "giro": 0,
+          "y": 1.4
+        },
+        {
+          "modelo": "side_table_tall_01",
+          "x": 7.4,
+          "z": 1.3,
+          "giro": 0
+        },
+        {
+          "modelo": "marble_bust_01",
+          "x": 7.4,
+          "z": 1.3,
+          "giro": 200,
+          "y": 0.76
+        },
+        {
+          "modelo": "side_table_01",
+          "x": 2.7,
+          "z": 5.5,
+          "giro": 0
+        },
+        {
+          "modelo": "vintage_oil_lamp",
+          "x": 2.7,
+          "z": 5.5,
+          "giro": 0,
+          "y": 0.55
+        },
+        {
+          "modelo": "throw_pillows_01",
+          "x": 4.0,
+          "z": 5.25,
+          "giro": 180,
+          "y": 0.42
+        },
+        {
+          "modelo": "painted_wooden_bench",
+          "x": 0.4,
+          "z": 4.9,
+          "giro": 90
+        }
+      ],
+      "alfombras": [
+        {
+          "x": 4.0,
+          "z": 3.0,
+          "ancho": 3.0,
+          "fondo": 2.0,
+          "textura": "dirty_carpet"
+        }
+      ],
+      "piso": "marble_01"
+    },
+    {
+      "id": "escalera",
+      "nombre": "Escalera",
+      "rect": {
+        "x": 16,
+        "z": 6,
+        "ancho": 8,
+        "fondo": 6
+      },
+      "muebles": [],
+      "decoracion": [
+        {
+          "modelo": "stairs_01",
+          "x": 7.2,
+          "z": 3.4,
+          "giro": 0
+        },
+        {
+          "modelo": "hanging_picture_frame_01",
+          "x": 1.5,
+          "z": 0.12,
+          "giro": 0,
+          "y": 1.4
+        },
+        {
+          "modelo": "hanging_picture_frame_02",
+          "x": 5.6,
+          "z": 0.12,
+          "giro": 0,
+          "y": 1.6
+        },
+        {
+          "modelo": "horse_head",
+          "x": 2.6,
+          "z": 0.2,
+          "giro": 0,
+          "y": 1.6
+        },
+        {
+          "modelo": "painted_wooden_bench",
+          "x": 1.2,
+          "z": 5.55,
+          "giro": 180
+        },
+        {
+          "modelo": "vintage_suitcase",
+          "x": 4.2,
+          "z": 5.7,
+          "giro": 180
+        },
+        {
+          "modelo": "lantern_01",
+          "x": 5.6,
+          "z": 5.6,
+          "giro": 0,
+          "solido": false
+        },
+        {
+          "modelo": "wicker_basket_01",
+          "x": 0.5,
+          "z": 4.6,
+          "giro": 10,
+          "solido": false
+        }
+      ],
+      "alfombras": [
+        {
+          "x": 3.4,
+          "z": 3.4,
+          "ancho": 4.0,
+          "fondo": 1.2,
+          "textura": "dirty_carpet"
+        }
+      ]
+    },
+    {
+      "id": "cocina",
+      "nombre": "Cocina",
+      "rect": {
+        "x": 0,
+        "z": 12,
+        "ancho": 8,
+        "fondo": 6
+      },
+      "muebles": [
+        {
+          "id": "cocina-comoda",
+          "nombre": "la alacena",
+          "modelo": "comoda",
+          "x": 2,
+          "z": 5.5,
+          "giro": 180,
+          "objetos": [
+            "Sal",
+            "Fósforos"
+          ]
+        }
+      ],
+      "decoracion": [
+        {
+          "modelo": "scandinavian_masonry_heater",
+          "x": 0.8,
+          "z": 0.85,
+          "giro": 0
+        },
+        {
+          "modelo": "woodentable_03",
+          "x": 4.0,
+          "z": 3.2,
+          "giro": 0
+        },
+        {
+          "modelo": "wooden_stool_01",
+          "x": 3.4,
+          "z": 3.85,
+          "giro": 0
+        },
+        {
+          "modelo": "wooden_stool_01",
+          "x": 4.6,
+          "z": 2.55,
+          "giro": 0
+        },
+        {
+          "modelo": "wooden_cutting_board",
+          "x": 3.7,
+          "z": 3.2,
+          "giro": 10,
+          "y": 0.83
+        },
+        {
+          "modelo": "yellow_onion",
+          "x": 3.9,
+          "z": 3.12,
+          "giro": 0,
+          "y": 0.83
+        },
+        {
+          "modelo": "yellow_onion",
+          "x": 3.97,
+          "z": 3.27,
+          "giro": 0,
+          "y": 0.83
+        },
+        {
+          "modelo": "yellow_onion",
+          "x": 4.07,
+          "z": 3.15,
+          "giro": 0,
+          "y": 0.83
+        },
+        {
+          "modelo": "jug_01",
+          "x": 4.5,
+          "z": 3.1,
+          "giro": 0,
+          "y": 0.83
+        },
+        {
+          "modelo": "wooden_candlestick",
+          "x": 4.55,
+          "z": 3.4,
+          "giro": 0,
+          "y": 0.83
+        },
+        {
+          "modelo": "wooden_bowl_01",
+          "x": 4.25,
+          "z": 3.3,
+          "giro": 0,
+          "y": 0.83
+        },
+        {
+          "modelo": "brass_pan_01",
+          "x": 3.45,
+          "z": 3.44,
+          "giro": 90,
+          "y": 0.83
+        },
+        {
+          "modelo": "painted_wooden_shelves",
+          "x": 5.7,
+          "z": 0.3,
+          "giro": 0
+        },
+        {
+          "modelo": "painted_wooden_shelves",
+          "x": 6.3,
+          "z": 0.3,
+          "giro": 0
+        },
+        {
+          "modelo": "brass_pot_01",
+          "x": 1.8,
+          "z": 0.5,
+          "giro": 0,
+          "solido": false
+        },
+        {
+          "modelo": "pot_enamel_01",
+          "x": 2.15,
+          "z": 0.45,
+          "giro": 0,
+          "solido": false
+        },
+        {
+          "modelo": "wine_barrel_01",
+          "x": 7.3,
+          "z": 5.3,
+          "giro": 0
+        },
+        {
+          "modelo": "wooden_bucket_02",
+          "x": 6.2,
+          "z": 5.4,
+          "giro": 0
+        },
+        {
+          "modelo": "wicker_basket_01",
+          "x": 0.6,
+          "z": 4.2,
+          "giro": 30,
+          "solido": false
+        }
+      ],
+      "alfombras": [],
+      "piso": "floor_pattern_01",
+      "pared": "painted_plaster_wall"
+    },
+    {
+      "id": "sotano",
+      "nombre": "Sótano",
+      "rect": {
+        "x": 8,
+        "z": 12,
+        "ancho": 8,
+        "fondo": 6
+      },
+      "muebles": [
+        {
+          "id": "sotano-ropero",
+          "nombre": "el armario viejo",
+          "modelo": "ropero",
+          "x": 6,
+          "z": 5.2,
+          "giro": 180,
+          "objetos": [
+            "Medallón frío"
+          ]
+        }
+      ],
+      "decoracion": [
+        {
+          "modelo": "wine_barrel_01",
+          "x": 1.0,
+          "z": 0.6,
+          "giro": 0
+        },
+        {
+          "modelo": "wine_barrel_01",
+          "x": 1.9,
+          "z": 0.6,
+          "giro": 0
+        },
+        {
+          "modelo": "wine_barrel_01",
+          "x": 2.8,
+          "z": 0.6,
+          "giro": 0
+        },
+        {
+          "modelo": "wine_barrel_01",
+          "x": 7.4,
+          "z": 0.6,
+          "giro": 0
+        },
+        {
+          "modelo": "vintage_cabinet_01",
+          "x": 5.5,
+          "z": 0.45,
+          "giro": 0
+        },
+        {
+          "modelo": "wine_bottles_01",
+          "x": 3.9,
+          "z": 0.4,
+          "giro": 0,
+          "solido": false
+        },
+        {
+          "modelo": "wooden_crate_01",
+          "x": 7.4,
+          "z": 2.2,
+          "giro": 90
+        },
+        {
+          "modelo": "lantern_01",
+          "x": 7.4,
+          "z": 2.2,
+          "giro": 0,
+          "y": 0.35
+        },
+        {
+          "modelo": "wooden_crate_02",
+          "x": 7.3,
+          "z": 3.5,
+          "giro": 0
+        },
+        {
+          "modelo": "rusted_spade_01",
+          "x": 0.3,
+          "z": 5.5,
+          "giro": 20,
+          "solido": false
+        },
+        {
+          "modelo": "can_rusted",
+          "x": 3.0,
+          "z": 5.2,
+          "giro": 0,
+          "solido": false
+        },
+        {
+          "modelo": "mousetrap",
+          "x": 2.0,
+          "z": 4.0,
+          "giro": 70,
+          "solido": false
+        },
+        {
+          "modelo": "wooden_bucket_02",
+          "x": 4.4,
+          "z": 5.4,
+          "giro": 0
+        }
+      ],
+      "alfombras": [],
+      "piso": "monastery_stone_floor",
+      "pared": "red_brick"
+    }
   ],
   "puertas": [
-    { "entre": ["estudio", "biblioteca"] },
-    { "entre": ["biblioteca", "vestibulo"] },
-    { "entre": ["vestibulo", "comedor"] },
-    { "entre": ["vestibulo", "escalera"] },
-    { "entre": ["escalera", "atico"] },
-    { "entre": ["comedor", "cocina"] },
-    { "entre": ["cocina", "sotano"] }
+    {
+      "entre": [
+        "estudio",
+        "biblioteca"
+      ]
+    },
+    {
+      "entre": [
+        "biblioteca",
+        "vestibulo"
+      ]
+    },
+    {
+      "entre": [
+        "vestibulo",
+        "comedor"
+      ]
+    },
+    {
+      "entre": [
+        "vestibulo",
+        "escalera"
+      ]
+    },
+    {
+      "entre": [
+        "escalera",
+        "atico"
+      ]
+    },
+    {
+      "entre": [
+        "comedor",
+        "cocina"
+      ]
+    },
+    {
+      "entre": [
+        "cocina",
+        "sotano"
+      ]
+    }
   ]
 }

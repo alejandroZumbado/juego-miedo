@@ -1,4 +1,4 @@
-import { DOOR_WIDTH, PLAYER_RADIUS, footprintOf, type DoorDef, type Scenario } from "./scenario.ts";
+import { DOOR_WIDTH, PLAYER_RADIUS, footprintOf, isSolid, type DoorDef, type Scenario } from "./scenario.ts";
 import type { Rect } from "./scenarioGeometry.ts";
 
 /** Walking speed in m/s (same as the prototype); running comes later as a game mechanic. */
@@ -13,12 +13,15 @@ export interface MoveIntent {
 }
 
 /**
- * Every solid box of the house: wall pieces (with door gaps) + furniture.
+ * Every solid box of the house: wall pieces (with door gaps) + furniture + solid decor.
  * Built once per room; it's also what clients will draw (plan step 5), so
  * server collision and visuals can't disagree.
  */
 export function buildColliders(scenario: Scenario): Rect[] {
-  const furniture = scenario.zonas.flatMap((zone) => zone.muebles.map((f) => footprintOf(scenario, zone, f)));
+  const furniture = scenario.zonas.flatMap((zone) => [
+    ...zone.muebles.map((f) => footprintOf(scenario, zone, f)),
+    ...(zone.decoracion ?? []).filter(isSolid).map((d) => footprintOf(scenario, zone, d)),
+  ]);
   return [...buildWalls(scenario), ...furniture];
 }
 

@@ -28,15 +28,49 @@ export interface FurnitureDef {
   x: number;
   z: number;
   giro: number;
+  /**
+   * Hidden items, handed out in this order (one per search). Fixed per piece, not per room:
+   * story clues must be exactly where the capsule says (decided 2026-12-01). Omitted = empty.
+   * SECRET: never send this to clients (see mapPayload).
+   */
+  objetos?: string[];
 }
 
-/** Room as written in JSON. */
+/**
+ * Set dressing: makes rooms look lived-in without adding search spots (searchable
+ * things stay in `muebles`, so players learn "furniture = search, decor = scenery").
+ * (x, z) local to its room, like furniture.
+ */
+export interface DecorDef {
+  modelo: string;
+  x: number;
+  z: number;
+  giro: number;
+  /** Height of the model's base: 0 = floor; e.g. 0.78 = on a table, 1.4 = hung on a wall. */
+  y?: number;
+  /** Blocks players. Default: solid on the floor, not when raised (on tables/walls nothing walks there). */
+  solido?: boolean;
+}
+
+/** Textured floor patch (rug). Visual only: players walk over it. (x, z) = center, local to the room. */
+export interface RugDef {
+  x: number;
+  z: number;
+  ancho: number;
+  fondo: number;
+  textura: string;
+}
+
+/** Room as written in JSON. `piso`/`pared` = texture ids; omitted = house default (worn wood / wallpaper). */
 interface ZoneFile {
   id: string;
   nombre: string;
   rect: Rect;
-  objetos: string[];
+  piso?: string;
+  pared?: string;
   muebles: FurnitureDef[];
+  decoracion?: DecorDef[];
+  alfombras?: RugDef[];
 }
 
 /** Scenario JSON shape: doors only name the two rooms; geometry is derived on load. */
@@ -114,12 +148,47 @@ function checkRooms(zonas: ZoneFile[], errors: string[]): void {
   }
 }
 
-/** Checks each piece and returns its world footprint (id → rect) for the door check. */
+/** True if the decor piece blocks movement (see DecorDef.solido for the default). */
+export function isSolid(d: DecorDef): boolean {
+  return d.solido ?? (d.y ?? 0) === 0;
+}
+
+/** Something with a footprint that players collide with: furniture or solid decor. */
+interface SolidPiece {
+  id: string;
+  modelo: string;
+  x: number;
+  z: number;
+  giro: number;
+}
+
+/** Furniture + solid decor of a room. Decor gets a generated id (only used in error messages). */
+function solidsOf(zone: ZoneFile): SolidPiece[] {
+  const decor = (zone.decoracion ?? [])
+    .map((d, i) => ({ ...d, id: `${zone.id}/deco${i}:${d.modelo}` }))
+    .filter(isSolid);
+  return [...zone.muebles, ...decor];
+}
+
+/**
+ * Checks every solid piece and returns its world footprint (id → rect) for the door/spawn checks.
+ * Non-solid decor only needs a known model and its center inside the room (wall art may poke into the wall).
+ */
 function checkFurniture(file: ScenarioFile, errors: string[]): Map<string, Rect> {
   const footprints = new Map<string, Rect>();
   for (const zone of file.zonas) {
+    for (const [i, d] of (zone.decoracion ?? []).entries()) {
+      if (!file.modelos[d.modelo]) errors.push(`decoración ${zone.id}/${i} usa modelo desconocido "${d.modelo}"`);
+      if (d.x < 0 || d.x > zone.rect.ancho || d.z < 0 || d.z > zone.rect.fondo) {
+        errors.push(`decoración ${zone.id}/${i} (${d.modelo}) tiene el centro fuera del cuarto`);
+      }
+    }
+    for (const r of zone.alfombras ?? []) {
+      const rect = rectAround(zone.rect.x + r.x, zone.rect.z + r.z, r.ancho, r.fondo);
+      if (!rectInside(rect, zone.rect)) errors.push(`alfombra ${r.textura} se sale de "${zone.id}"`);
+    }
     const inRoom: { id: string; rect: Rect }[] = [];
-    for (const f of zone.muebles) {
+    for (const f of solidsOf(zone)) {
       const model = file.modelos[f.modelo];
       if (!model) {
         errors.push(`mueble "${f.id}" usa modelo desconocido "${f.modelo}"`);
@@ -216,8 +285,8 @@ export function spawnPoint(scenario: Scenario, slot: number): { x: number; z: nu
   };
 }
 
-/** World footprint of a piece of furniture of a loaded (already validated) scenario. */
-export function footprintOf(scenario: Scenario, zone: ZoneDef, f: FurnitureDef): Rect {
+/** World footprint of a piece of furniture (or decor) of a loaded (already validated) scenario. */
+export function footprintOf(scenario: Scenario, zone: ZoneDef, f: { modelo: string; x: number; z: number; giro: number }): Rect {
   const model = scenario.modelos[f.modelo]; // Unknown models were rejected on load.
   return footprint(zone.rect, f.x, f.z, f.giro, model.ancho, model.fondo);
 }

@@ -21,7 +21,8 @@ const TOUR_TIMEOUT_MS = 40_000;
 // Waypoints from the start ring (vestíbulo) through all 7 doors, avoiding furniture.
 const TOURS: Point[][] = [
   // vestíbulo → comedor → cocina → sótano
-  [[9.5, 9], [8, 9], [6, 9], [5, 10.6], [4, 11.4], [4, 12.6], [5, 14], [6.5, 15], [8, 15], [10, 15]],
+  // Swings east of the pulled-out dining chair (comedor 5.2, 4.15) added with the decor.
+  [[9.5, 9], [8, 9], [6, 9], [6.2, 10.8], [4, 11.4], [4, 12.6], [5, 14], [6.5, 15], [8, 15], [10, 15]],
   // vestíbulo → escalera → ático
   [[14.5, 9], [16, 9], [18, 9], [20, 7.5], [20, 6], [20, 4]],
   // vestíbulo → biblioteca → estudio

@@ -191,9 +191,9 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.sendPrivate(client, `Registras ${spot.nombre}…`);
   }
 
-  /** Loot is still drawn per room (any furniture of the room can hold the room's items). */
+  /** Loot is fixed per furniture: the spot id is the furniture id. */
   private finishSearch(sessionId: string, spot: SearchSpot): void {
-    const item = this.hidden.searchZone(sessionId, spot.zona);
+    const item = this.hidden.searchFurniture(sessionId, spot.id);
     const client = this.clients.getById(sessionId);
     // Cancelled on drop, so the client should be here; if not, the item is still in the inventory.
     if (client) this.sendPrivate(client, item ? `En ${spot.nombre} encuentras: ${item}` : `${capitalize(spot.nombre)}: nada.`);
@@ -234,7 +234,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
 
   /**
    * Single place that moves a player: zone is always derived from position, so the
-   * two can't drift apart (the TV map and loot-by-zone both trust `zone`).
+   * two can't drift apart (the TV map and nearest-furniture search both trust `zone`).
    * @returns true if the player entered a different room.
    */
   private placePlayer(player: PlayerState, x: number, z: number): boolean {

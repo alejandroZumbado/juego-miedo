@@ -5,12 +5,15 @@ import type { Scenario } from "./scenario.ts";
  * and each player's private inventory.
  */
 export class HiddenState {
-  private readonly lootByZone = new Map<string, string[]>();
+  /** Furniture id → items still inside. */
+  private readonly lootByFurniture = new Map<string, string[]>();
   private readonly inventories = new Map<string, string[]>();
 
   constructor(scenario: Scenario) {
     // Copy arrays: taking loot must not mutate the shared scenario data.
-    for (const zone of scenario.zonas) this.lootByZone.set(zone.id, [...zone.objetos]);
+    for (const zone of scenario.zonas) {
+      for (const f of zone.muebles) this.lootByFurniture.set(f.id, [...(f.objetos ?? [])]);
+    }
   }
 
   addPlayer(sessionId: string): void {
@@ -26,14 +29,15 @@ export class HiddenState {
   }
 
   /**
-   * Takes a random remaining item from the zone into the player's inventory.
-   * @returns the item name, or null if the zone is empty.
+   * Moves the next item of that furniture into the player's inventory. One item per search
+   * (not all at once) so a piece with two items can be shared between players.
+   * @returns the item name, or null if the piece is empty or unknown.
    */
-  searchZone(sessionId: string, zoneId: string): string | null {
-    const loot = this.lootByZone.get(zoneId);
+  searchFurniture(sessionId: string, furnitureId: string): string | null {
+    const loot = this.lootByFurniture.get(furnitureId);
     const inventory = this.inventories.get(sessionId);
     if (!loot || !inventory || loot.length === 0) return null;
-    const [item] = loot.splice(Math.floor(Math.random() * loot.length), 1);
+    const item = loot.shift()!;
     inventory.push(item);
     return item;
   }

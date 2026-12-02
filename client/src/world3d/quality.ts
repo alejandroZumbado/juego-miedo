@@ -5,11 +5,13 @@ export interface Quality {
   maxPixelRatio: number;
   shadowMapSize: number;
   antialias: boolean;
+  /** Real PointLights on the lamps nearest the player (each one costs on every lit pixel). */
+  lampLights: number;
 }
 
 const TIERS: Record<Quality["name"], Quality> = {
-  alta: { name: "alta", maxPixelRatio: 2, shadowMapSize: 1024, antialias: true },
-  baja: { name: "baja", maxPixelRatio: 1, shadowMapSize: 512, antialias: false },
+  alta: { name: "alta", maxPixelRatio: 2, shadowMapSize: 1024, antialias: true, lampLights: 4 },
+  baja: { name: "baja", maxPixelRatio: 1, shadowMapSize: 512, antialias: false, lampLights: 2 },
 };
 
 /** Reads ?calidad=baja|alta; defaults to "baja" on touch devices since players use phones. */

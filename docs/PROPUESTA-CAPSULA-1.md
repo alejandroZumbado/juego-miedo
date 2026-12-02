@@ -53,7 +53,9 @@ Base ya decidida: traidor **opcional, desde 5 jugadores**; activa **trampas**; l
 
 Técnico: aquí entra el **paso 8** pendiente de `PLAN-TIEMPO-REAL.md` (ocultar con `StateView` lo que el traidor no debe filtrar) y el rol secreto se manda por `privado`, nunca en el estado público.
 
-## Decisiones que necesito
+## Decisiones (1–3 respondidas por Alejandro 2026-12-01)
+- **Decidido:** cápsula tal cual, vela 30 min, botín fijo por mueble.
+
 1. ¿Te sirve la cápsula "La última vela" como partida mínima (o cambiamos premisa/objetos)?
 2. ¿30 min de vela está bien para la primera?
 3. ¿Botín fijo por mueble desde ya (necesario para pistas)?

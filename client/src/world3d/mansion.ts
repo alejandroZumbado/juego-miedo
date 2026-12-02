@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MODELS_URL, pbrMaterial } from "./materials.ts";
+import { MODELS_URL, MaterialCache } from "./materials.ts";
 import type { MapPayload, RectView } from "../shared/types.ts";
 
 const WALL_HEIGHT = 2.8;
@@ -12,6 +12,13 @@ const CUTAWAY_SPEED = 8;
 // Meters of wood/wallpaper per texture tile (matches the approved prototype look).
 const FLOOR_TILE = 2;
 const WALL_TILE = 2.5;
+// House defaults when a room doesn't pick its own floor/wall texture.
+const DEFAULT_FLOOR = "wood_floor_worn";
+const DEFAULT_WALL = "decrepit_wallpaper";
+// Rugs float this much above the floor so they never z-fight with it.
+const RUG_LIFT = 0.005;
+// How far past a wall face we probe to find which room that face looks into.
+const FACE_PROBE = 0.2;
 
 interface WallPiece {
   mesh: THREE.Mesh;
@@ -27,35 +34,45 @@ interface WallPiece {
 export class Mansion {
   private readonly walls: WallPiece[] = [];
 
+  private readonly materials = new MaterialCache();
+
   constructor(private readonly scene: THREE.Scene, private readonly map: MapPayload) {
-    const loader = new THREE.TextureLoader();
-    // [1, 1]: tiling comes from the UVs (scaled per piece), so ONE material serves every size.
-    const floorMat = pbrMaterial(loader, "wood_floor_worn", "Diffuse", [1, 1]);
-    const wallMat = pbrMaterial(loader, "decrepit_wallpaper", "Diffuse", [1, 1]);
-    for (const zone of map.zonas) this.addFloor(zone.rect, floorMat);
-    for (const rect of map.paredes) this.addWall(rect, wallMat);
+    for (const zone of map.zonas) this.addFloor(zone.rect, this.materials.get(zone.piso ?? DEFAULT_FLOOR));
+    for (const rug of map.alfombras) this.addRug(rug.rect, this.materials.get(rug.textura));
+    for (const rect of map.paredes) this.addWall(rect);
   }
 
   /**
-   * Loads every furniture model (each GLB once, cloned per use: clones share GPU buffers).
+   * Loads furniture + decor (each GLB once, cloned per use: clones share GPU buffers).
    * @throws if a model fails to load, so the caller can show the error instead of a half-furnished house.
    */
   async loadFurniture(): Promise<void> {
     const gltf = new GLTFLoader();
-    const files = [...new Set(this.map.muebles.map((f) => f.archivo))];
+    const files = [...new Set([...this.map.muebles, ...this.map.decoracion].map((f) => f.archivo))];
     const models = new Map(
       await Promise.all(files.map(async (file) => [file, (await gltf.loadAsync(MODELS_URL + file)).scene] as const)),
     );
-    for (const f of this.map.muebles) {
-      const model = models.get(f.archivo)!.clone();
-      // Models are real-scale, origin at bottom center, facing +Z; giro 90 = facing +X (east).
-      model.position.set(f.x, 0, f.z);
-      model.rotation.y = THREE.MathUtils.degToRad(f.giro);
-      model.traverse((o) => {
-        if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
-      });
-      this.scene.add(model);
-    }
+    // Only floor-standing pieces cast shadows: the flashlight re-renders every caster into its
+    // shadow map, and cups/books/frames add draw calls without a visible shadow from above.
+    for (const f of this.map.muebles) this.place(models.get(f.archivo)!, f.x, 0, f.z, f.giro, true);
+    for (const d of this.map.decoracion) this.place(models.get(d.archivo)!, d.x, d.y, d.z, d.giro, d.y === 0);
+  }
+
+  private place(source: THREE.Object3D, x: number, y: number, z: number, giro: number, castShadow: boolean): void {
+    const model = source.clone();
+    // Models are real-scale, origin at bottom center, facing +Z; giro 90 = facing +X (east).
+    model.position.set(x, y, z);
+    model.rotation.y = THREE.MathUtils.degToRad(giro);
+    model.traverse((o) => {
+      if (!(o as THREE.Mesh).isMesh) return;
+      o.castShadow = castShadow;
+      o.receiveShadow = true;
+    });
+    // Static scenery: compute the world matrix once instead of every frame.
+    model.updateMatrixWorld(true);
+    model.matrixAutoUpdate = false;
+    model.traverse((o) => (o.matrixAutoUpdate = false));
+    this.scene.add(model);
   }
 
   /** Lowers horizontal walls south of the viewer and restores the rest. Call every frame. */
@@ -79,15 +96,46 @@ export class Mansion {
     this.scene.add(floor);
   }
 
-  private addWall(r: RectView, material: THREE.Material): void {
+  private addRug(r: RectView, material: THREE.Material): void {
+    const geometry = new THREE.PlaneGeometry(r.ancho, r.fondo);
+    // Rugs show the texture once (not tiled): a woven pattern repeating looks like flooring.
+    const rug = new THREE.Mesh(geometry, material);
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(r.x + r.ancho / 2, RUG_LIFT, r.z + r.fondo / 2);
+    rug.receiveShadow = true;
+    this.scene.add(rug);
+  }
+
+  private addWall(r: RectView): void {
     const geometry = new THREE.BoxGeometry(r.ancho, WALL_HEIGHT, r.fondo);
     // Good enough: long faces tile correctly; the thin ends and the top get stretched, unnoticeable.
     scaleUVs(geometry, Math.max(r.ancho, r.fondo) / WALL_TILE, WALL_HEIGHT / WALL_TILE);
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = new THREE.Mesh(geometry, this.wallFaceMaterials(r));
     mesh.position.set(r.x + r.ancho / 2, WALL_HEIGHT / 2, r.z + r.fondo / 2);
     mesh.castShadow = mesh.receiveShadow = true;
     this.scene.add(mesh);
     this.walls.push({ mesh, horizontal: r.ancho > r.fondo, centerZ: r.z + r.fondo / 2 });
+  }
+
+  /**
+   * Box faces in three.js order (+x, -x, +y, -y, +z, -z). Each side face gets the wall texture
+   * of the room it faces, so a wall shared by kitchen and dining room shows tiles on one
+   * side and wallpaper on the other without splitting the collision box.
+   */
+  private wallFaceMaterials(r: RectView): THREE.Material[] {
+    const cx = r.x + r.ancho / 2;
+    const cz = r.z + r.fondo / 2;
+    const faceTexture = (x: number, z: number) => this.zoneAt(x, z)?.pared ?? DEFAULT_WALL;
+    const px = this.materials.get(faceTexture(r.x + r.ancho + FACE_PROBE, cz));
+    const nx = this.materials.get(faceTexture(r.x - FACE_PROBE, cz));
+    const pz = this.materials.get(faceTexture(cx, r.z + r.fondo + FACE_PROBE));
+    const nz = this.materials.get(faceTexture(cx, r.z - FACE_PROBE));
+    const top = this.materials.get(DEFAULT_WALL);
+    return [px, nx, top, top, pz, nz];
+  }
+
+  private zoneAt(x: number, z: number): MapPayload["zonas"][number] | undefined {
+    return this.map.zonas.find(({ rect: q }) => x >= q.x && x <= q.x + q.ancho && z >= q.z && z <= q.z + q.fondo);
   }
 }
 

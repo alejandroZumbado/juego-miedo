@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Mansion } from "./mansion.ts";
 import { Avatars } from "./avatars.ts";
+import { Lamps } from "./lamps.ts";
 import type { Quality } from "./quality.ts";
 import type { MapPayload, PlayerView } from "../shared/types.ts";
 
@@ -23,6 +24,7 @@ export class World3D {
   private readonly floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly ray = new THREE.Raycaster();
   private mansion: Mansion | null = null;
+  private lamps: Lamps | null = null;
   private avatars: Avatars | null = null;
   private lastPlayers: Record<string, PlayerView> | null = null;
   private cameraOffset = CAMERA_OFFSET.clone();
@@ -52,6 +54,7 @@ export class World3D {
   async setMap(map: MapPayload): Promise<void> {
     if (this.mansion) return;
     this.mansion = new Mansion(this.scene, map);
+    this.lamps = new Lamps(this.scene, map.decoracion, this.quality.lampLights);
     this.avatars = new Avatars(this.scene, map.jugadorRadio, this.mySessionId, this.quality);
     // State may have arrived before the plan and won't change again in the lobby: use the last one.
     if (this.lastPlayers) this.avatars.sync(this.lastPlayers);
@@ -88,6 +91,7 @@ export class World3D {
       onFrame(dt);
       this.avatars?.update(dt, this.clock.elapsedTime);
       const me = this.ownPosition();
+      this.lamps?.update(dt, this.clock.elapsedTime, me);
       if (me) {
         this.mansion?.updateCutaway(me.z, dt);
         this.camera.position.copy(me).add(this.cameraOffset);
@@ -106,8 +110,9 @@ export class World3D {
 
   private addLights(): void {
     this.scene.background = new THREE.Color(0x000000);
-    // Dim ambient: enough to read shapes, dark enough that the flashlight matters.
-    this.scene.add(new THREE.HemisphereLight(0x3a4660, 0x120c08, 0.6));
+    // Dim ambient: enough to read shapes, dark enough that the flashlight and lamps matter.
+    // 0.6 read as pitch black on rugs and dark woods (2026-12-02 review), hence 1.1.
+    this.scene.add(new THREE.HemisphereLight(0x46506a, 0x1c130c, 1.1));
     // Cold "moonlight" for readable furniture edges. No shadows: the flashlight is the only
     // shadow-casting light, which keeps low-end phones within budget.
     const moon = new THREE.DirectionalLight(0x7f8fb8, 0.6);

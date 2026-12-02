@@ -63,8 +63,12 @@ export interface MapPayload {
   jugadorRadio: number;
   alcanceRegistro: number;
   segundosRegistro: number;
-  zonas: { id: string; nombre: string; rect: RectView }[];
+  /** `piso`/`pared`: texture ids, absent = house default. */
+  zonas: { id: string; nombre: string; rect: RectView; piso?: string; pared?: string }[];
   puertas: { entre: string[]; x: number; z: number; eje: "x" | "z" }[];
   paredes: RectView[];
   muebles: { id: string; nombre: string; zona: string; archivo: string; x: number; z: number; giro: number; rect: RectView }[];
+  /** Scenery only (not searchable). World coords; `y` = base height; `giro` in degrees. */
+  decoracion: { archivo: string; x: number; z: number; y: number; giro: number }[];
+  alfombras: { rect: RectView; textura: string }[];
 }
