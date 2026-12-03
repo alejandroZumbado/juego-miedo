@@ -8,7 +8,7 @@ Juego de rol de terror para 5–10 jugadores: cada uno usa su celular (mano priv
 
 ## Publicado
 - Páginas (Vercel): TV `https://juego-miedo.vercel.app/tv.html`, celular por el QR. Publicar: `npx vercel@latest deploy --prod --scope mandrixs-projects` en `client/`.
-- Servidor de salas (Render, `render.yaml`): se actualiza con cada push a `main`. Su dirección va en `client/.env.production`.
+- Servidor de salas (Render, `render.yaml`): tras un push con cambios en `server/`, pulsar "Manual Deploy" en Render (el repo no está conectado a la cuenta, así que no se actualiza solo). Su dirección va en `client/.env.production`.
 
 ## Correr en local
 ```bash
