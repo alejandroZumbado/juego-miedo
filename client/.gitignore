@@ -1,0 +1,3 @@
+.vercel
+# Only local env files (tokens). .env.production is public and must be in the repo.
+.env*.local

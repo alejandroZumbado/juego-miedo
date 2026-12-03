@@ -6,6 +6,10 @@ Juego de rol de terror para 5–10 jugadores: cada uno usa su celular (mano priv
 - `server/`: servidor autoritativo Node + TypeScript + Colyseus (puerto 2567).
 - `client/`: web (Vite + TS). `index.html` = celular, `tv.html` = TV (puerto 5173).
 
+## Publicado
+- Páginas (Vercel): TV `https://juego-miedo.vercel.app/tv.html`, celular por el QR. Publicar: `npx vercel@latest deploy --prod --scope mandrixs-projects` en `client/`.
+- Servidor de salas (Render, `render.yaml`): se actualiza con cada push a `main`. Su dirección va en `client/.env.production`.
+
 ## Correr en local
 ```bash
 cd server && npm install && npm run dev
