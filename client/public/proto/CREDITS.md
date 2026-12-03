@@ -26,3 +26,5 @@ wooden_crate_01, wooden_crate_02, wooden_cutting_board, wooden_stool_01, wooden_
 ## Propios
 - `stairs_01.glb`: escalera modelada para este juego (`tools/assets/stairs.py`), texturas de Poly Haven.
 - Halos y charcos de luz: textura generada en código (`client/src/world3d/lamps.ts`).
+
+- Fuente Grenze (Omnibus-Type), licencia OFL 1.1, vía @fontsource/grenze.

@@ -9,14 +9,14 @@ const MIN_DOT_PX = 8;
 // Distinct, dark-background-friendly hues; picked by sessionId so a player keeps their color.
 const PALETTE = ["#e07a5f", "#81b29a", "#f2cc8f", "#6d9dc5", "#c77dff", "#ff8fab", "#90be6d", "#f9844a", "#4cc9f0", "#e9c46a"];
 const COLORS = {
-  background: "#0d0b10",
-  explored: "#2a2430",
-  unexplored: "#141117",
-  furniture: "#4a404f",
-  wall: "#8a8292",
-  label: "#e8e2d6",
-  unexploredLabel: "#5e5666",
-  offline: "#5e5666",
+  background: "#111c18",
+  explored: "#2b443b",
+  unexplored: "#17251f",
+  furniture: "#46655a",
+  wall: "#c9a252",
+  label: "#efe6d0",
+  unexploredLabel: "#7d9186",
+  offline: "#7d9186",
 };
 
 interface Dot {
@@ -47,9 +47,6 @@ export class FloorMap {
 
   setMap(map: MapPayload): void {
     this.map = map;
-    const b = bounds(map);
-    // Canvas keeps the house's proportions; CSS caps its height.
-    this.canvas.style.aspectRatio = `${b.ancho} / ${b.fondo}`;
   }
 
   setView(view: MansionView): void {
@@ -118,7 +115,7 @@ export class FloorMap {
         for (const f of map.muebles) if (f.zona === zone.id) ctx.fillRect(f.rect.x, f.rect.z, f.rect.ancho, f.rect.fondo);
       }
       ctx.fillStyle = explored ? COLORS.label : COLORS.unexploredLabel;
-      ctx.font = "0.55px Georgia, serif";
+      ctx.font = "600 1.1px Grenze, Georgia, serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       ctx.fillText(explored ? zone.nombre : "???", r.x + r.ancho / 2, r.z + 0.3);
@@ -142,7 +139,7 @@ export class FloorMap {
       ctx.arc(dot.x, dot.z, radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = COLORS.label;
-      ctx.font = `${radius * 1.6}px Georgia, serif`;
+      ctx.font = `600 ${radius * 1.8}px Grenze, Georgia, serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
       ctx.fillText(dot.target.name, dot.x, dot.z - radius * 1.3);

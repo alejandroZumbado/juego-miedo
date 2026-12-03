@@ -1,11 +1,11 @@
 import type { MansionView } from "./types.ts";
 
-/** One status line for the round, shared by phone and TV so both say the same thing. */
+/** Status line on the phone. Empty while exploring: nothing to explain, and it would cover the 3D view. */
 export function phaseLabel(view: MansionView): string {
   switch (view.phase) {
     case "espera":
-      return "Esperando a que la pantalla principal empiece la partida…";
+      return "La partida empieza desde la TV.";
     case "explorando":
-      return "La noche avanza. Exploren la mansión.";
+      return "";
   }
 }

@@ -3,28 +3,34 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#0d0b10" />
+  <meta name="theme-color" content="#111c18" />
   <title>Juego miedo · TV</title>
   <link rel="stylesheet" href="/src/styles/main.css" />
+  <link rel="stylesheet" href="/src/styles/tv.css" />
 </head>
 <body>
-  <main class="tv">
-    <header>
-      <h1 id="scenario">Conectando…</h1>
-      <p id="status" role="status"></p>
-      <p id="phase" class="phase"></p>
-      <button id="start" hidden>Empezar la partida</button>
-    </header>
-    <section class="join-box">
-      <p>Código: <strong id="code" class="code"></strong></p>
-      <canvas id="qr"></canvas>
-      <p id="join-url" class="muted"></p>
-    </section>
-    <section><h2>Jugadores</h2><ul id="players"></ul></section>
-    <!-- Live plan: rooms, walls and a dot per player. The player list above is its text alternative. -->
+  <!-- data-phase (set from the server state) switches lobby/playing layouts in tv.css. -->
+  <main class="tv" id="tv" data-phase="espera">
+    <section class="narration" aria-label="Narración" aria-live="polite"><ol id="log"></ol></section>
+    <!-- Live plan: rooms, walls and a dot per player. The player list is its text alternative. -->
     <section class="map-box"><canvas id="map" role="img" aria-label="Plano de la mansión con la posición de cada jugador"></canvas></section>
-    <section class="log-box"><h2>Narración</h2><ul id="log"></ul></section>
+    <aside class="side">
+      <canvas id="qr" role="img" aria-label="Código QR para entrar"></canvas>
+      <h1 id="scenario">Conectando…</h1>
+      <p id="status" class="error" role="status"></p>
+      <p id="join-help">Escaneen el código con el celular, o abran <span id="join-url"></span></p>
+      <p>Código de sala <strong id="code" class="code"></strong></p>
+      <div>
+        <p id="nobody" class="muted">Todavía no llega nadie.</p>
+        <ul id="players" class="players" aria-label="Jugadores"></ul>
+      </div>
+      <button id="start" disabled>Empezar la partida</button>
+    </aside>
+    <ul id="bells" class="bells" aria-label="Campanas de los cuartos"></ul>
   </main>
+  <template id="bell-icon">
+    <svg viewBox="0 0 30 34" aria-hidden="true"><path d="M14 0h2v5c5 1 7 5 7 10 0 6 2 8 5 11H2c3-3 5-5 5-11 0-5 2-9 7-10z" /><circle cx="15" cy="29.5" r="3.5" /></svg>
+  </template>
   <script type="module" src="/src/tv/main.ts"></script>
 </body>
 </html>

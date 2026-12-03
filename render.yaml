@@ -1,0 +1,14 @@
+# Render blueprint: the Colyseus room server. The web pages are published on Vercel.
+# One instance only: rooms live in memory, so players must all reach the same process.
+services:
+  - type: web
+    name: juego-miedo
+    runtime: node
+    plan: free # sleeps after 15 min idle; first connection can take ~1 min
+    region: virginia
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0

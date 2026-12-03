@@ -4,16 +4,17 @@
   <meta charset="utf-8" />
   <!-- viewport-fit=cover: draw under notches; main.css pads by the safe-area insets. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0d0b10" />
+  <meta name="theme-color" content="#111c18" />
   <title>Juego miedo · Jugador</title>
   <link rel="stylesheet" href="/src/styles/main.css" />
+  <link rel="stylesheet" href="/src/styles/phone.css" />
 </head>
 <body>
-  <main class="phone">
+  <main>
     <form id="join">
       <h1>Entrar a la mansión</h1>
       <!-- Code = 4 letters (server/src/game/roomCode.ts). Identifier, so no autocorrect; JS uppercases it. -->
-      <label>Código de sala <input id="code" minlength="4" maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off"
+      <label>Código que sale en la TV <input id="code" minlength="4" maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off"
         autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="join-error" required /></label>
       <label>Tu nombre <input id="name" maxlength="16" autocomplete="nickname" autocapitalize="words"
         autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="join-error" required /></label>
@@ -25,7 +26,8 @@
     <section id="game" class="play" hidden>
       <div id="world" class="world"></div>
       <header class="hud-top">
-        <h2 id="zone"></h2>
+        <h2 id="zone" class="plate"></h2>
+        <div id="sanity" class="sanity"></div>
         <p id="phase" class="phase"></p>
         <p id="conn" class="error" role="alert"></p>
         <p id="loading" class="muted" role="status" hidden>Cargando la mansión…</p>
@@ -34,8 +36,7 @@
       <!-- Perf readout, only with ?stats (FPS checks on real phones). -->
       <div id="stats" class="stats" aria-hidden="true" hidden></div>
       <details class="hud-inv">
-        <summary>Inventario</summary>
-        <p id="me" class="muted"></p>
+        <summary id="inventory-title">Inventario</summary>
         <p class="muted">Solo tú lo ves.</p>
         <ul id="inventory"></ul>
       </details>

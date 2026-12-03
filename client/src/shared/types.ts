@@ -63,12 +63,27 @@ export interface MapPayload {
   jugadorRadio: number;
   alcanceRegistro: number;
   segundosRegistro: number;
-  /** `piso`/`pared`: texture ids, absent = house default. */
-  zonas: { id: string; nombre: string; rect: RectView; piso?: string; pared?: string }[];
+  /** `piso`/`pared`: texture ids, absent = house default. `ambiente`: room sound bed. */
+  zonas: { id: string; nombre: string; rect: RectView; piso?: string; pared?: string; ambiente: AmbienceType }[];
   puertas: { entre: string[]; x: number; z: number; eje: "x" | "z" }[];
   paredes: RectView[];
   muebles: { id: string; nombre: string; zona: string; archivo: string; x: number; z: number; giro: number; rect: RectView }[];
   /** Scenery only (not searchable). World coords; `y` = base height; `giro` in degrees. */
   decoracion: { archivo: string; x: number; z: number; y: number; giro: number }[];
   alfombras: { rect: RectView; textura: string }[];
+  /** World coords of each curtain + its room (wind rooms sway more). */
+  cortinas: { zona: string; x: number; z: number; giro: number; ancho: number }[];
+}
+
+/** Mirror of server AMBIENCE_TYPES (game/scares.ts). */
+export type AmbienceType = "casa" | "viento" | "goteo" | "reloj" | "cripta";
+
+/** Mirror of server SCARE_TYPES (game/scares.ts). */
+export type ScareType = "golpe" | "susurro" | "portazo" | "apagon" | "pasos";
+
+/** Message "susto": only phones in that room get it. (x, z) = world point the scare comes from. */
+export interface ScareEvent {
+  tipo: ScareType;
+  x: number;
+  z: number;
 }

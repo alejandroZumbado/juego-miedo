@@ -1,0 +1,56 @@
+/* Read from a sofa: the whole scale grows with the screen. */
+html { font-size: clamp(1rem, 0.6rem + 0.7vw, 2rem); }
+
+.tv { min-block-size: 100dvh; padding: 1.5rem; display: grid; gap: 1.2rem; }
+.tv .code { font-weight: 600; letter-spacing: 0.2em; color: var(--brass); }
+.players li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.1rem 0.6rem; padding-block: 0.35rem; }
+.players .name { font-weight: 600; font-size: 1.2rem; }
+.players .sanity { grid-column: 2 / -1; }
+.swatch { inline-size: 0.9em; block-size: 0.9em; border-radius: 50%; }
+
+/* ---------- Lobby: the only job is getting people in ---------- */
+.tv[data-phase="espera"] { place-content: center; }
+.tv[data-phase="espera"] :is(.narration, .map-box, .bells) { display: none; }
+.tv[data-phase="espera"] .side { display: grid; grid-template-columns: auto minmax(0, 26rem); column-gap: 3rem; row-gap: 0.8rem; align-content: center; }
+.tv[data-phase="espera"] #qr { grid-row: 1 / span 7; align-self: center; border-radius: 3px; }
+.tv[data-phase="espera"] .side > :not(#qr) { grid-column: 2; margin: 0; }
+.tv[data-phase="espera"] h1 { font-size: 3rem; }
+.tv[data-phase="espera"] .code { font-size: 3.5rem; line-height: 1; display: block; }
+.tv[data-phase="espera"] .players :is(.sanity, .room) { display: none; }
+.tv[data-phase="espera"] #start { justify-self: start; font-size: 1.4rem; }
+
+/* ---------- Playing: narration, plan, bells; everything on one screen ---------- */
+.tv[data-phase="explorando"] {
+  block-size: 100dvh;
+  grid-template: "narration narration" auto "map side" minmax(0, 1fr) "bells bells" auto / minmax(0, 1fr) minmax(14rem, 20rem);
+}
+.tv[data-phase="explorando"] :is(#qr, #join-url, #join-help) { display: none; }
+/* Fixed room for 3 lines: otherwise the plan jumps in size each time someone does something. */
+.narration { grid-area: narration; min-block-size: 6.2rem; }
+.narration li { color: var(--muted); font-size: 1.1rem; }
+.narration li:first-child { color: var(--enamel); font-size: 2.2rem; line-height: 1.15; font-weight: 600; text-wrap: balance; }
+.map-box { grid-area: map; position: relative; min-block-size: 16rem; }
+/* Absolute: the canvas must follow its cell, never push it (resize loop). */
+.map-box canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.side { grid-area: side; min-block-size: 0; }
+.tv[data-phase="explorando"] .side { overflow-y: auto; }
+.side p { margin: 0.3rem 0; }
+
+.bells { grid-area: bells; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; border-block-start: 0.35rem solid #4a3020; }
+.bells li { display: grid; justify-items: center; align-content: start; gap: 0.2rem; text-align: center; }
+.bells svg { inline-size: 3rem; block-size: 3.4rem; fill: var(--brass); transform-origin: 50% 0; }
+.bells .unexplored svg { fill: #57503a; }
+.bells .unexplored .plate { background: var(--baize); color: var(--muted); }
+/* The house called from this room: color says it even with motion turned off. */
+.bells .ringing .plate { background: var(--oxblood); color: var(--enamel); }
+@media (prefers-reduced-motion: no-preference) {
+  .bells .ringing svg { animation: ring 0.5s ease-in-out infinite alternate; }
+}
+@keyframes ring { from { rotate: -22deg; } to { rotate: 22deg; } }
+
+/* Narrow window (TV page opened on a laptop half-screen): stack and let it scroll. */
+@media (max-width: 50rem) {
+  .tv[data-phase="espera"] .side { display: block; }
+  .tv[data-phase="explorando"] { block-size: auto; grid-template: "narration" auto "map" 50vh "side" auto "bells" auto / minmax(0, 1fr); }
+  .bells { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

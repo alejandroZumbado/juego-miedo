@@ -7,6 +7,7 @@ import { buildColliders, parseMove, stepPosition, type MoveIntent } from "../gam
 import type { Rect } from "../game/scenarioGeometry.ts";
 import { buildMapPayload, type MapPayload } from "../game/mapPayload.ts";
 import { buildSearchSpots, nearestSpot, SearchTracker, type SearchSpot } from "../game/search.ts";
+import { narrationFor, ScareDirector } from "../game/scares.ts";
 
 const MAX_PLAYERS = 10;
 const MAX_LOG_LINES = 30;
@@ -44,6 +45,8 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   private spots!: SearchSpot[];
   private map!: MapPayload;
   private searches!: SearchTracker;
+  // Created when the TV starts the game, so the "first scare" delay counts from the real start.
+  private scares: ScareDirector | null = null;
   // Latest stick input per player. Server-only: intent is not state anyone else needs.
   private readonly intents = new Map<string, MoveIntent>();
   private tvSessionId: string | null = null;
@@ -156,6 +159,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     if (this.state.phase !== "espera") return; // Double tap.
     if (this.state.players.size === 0) return this.narrate("Aún no ha llegado nadie a la mansión.");
     this.state.phase = "explorando";
+    this.scares = new ScareDirector(this.scenario.zonas);
     this.narrate("Las puertas se cierran tras ustedes. Empieza la noche.");
   }
 
@@ -211,6 +215,25 @@ export class MansionRoom extends Room<{ state: MansionState }> {
         this.narrate(`${player.name} entra en ${this.state.zones.get(player.zone)?.name ?? player.zone}.`);
       }
     }
+    this.runScares(dt);
+  }
+
+  /** Lets the house scare an occupied room; only the phones inside get it (with the exact point). */
+  private runScares(dt: number): void {
+    if (!this.scares) return;
+    const inside = new Map<string, Client[]>();
+    for (const client of this.clients) {
+      const player = this.state.players.get(client.sessionId);
+      // Offline phones don't count: scaring an empty-looking room wastes the room's cooldown.
+      if (!player?.connected) continue;
+      inside.set(player.zone, [...(inside.get(player.zone) ?? []), client]);
+    }
+    const scare = this.scares.tick(dt, new Set(inside.keys()));
+    if (!scare) return;
+    for (const client of inside.get(scare.zone.id) ?? []) client.send("susto", scare.event);
+    this.narrate(narrationFor(scare.event, scare.zone.nombre));
+    // The TV only needs the room: its bell moves.
+    if (this.tvSessionId) this.clients.getById(this.tvSessionId)?.send("campana", scare.zone.id);
   }
 
   // ---------- helpers ----------

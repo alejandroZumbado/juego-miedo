@@ -1,99 +1,49 @@
-/* Placeholder look for the prototype; real 2D art comes in phase 5. */
+/* Shared base (phone + TV). Look: the servants' bell board of an old house:
+   green baize, enamel plates, brass. Screen-specific rules live in phone.css / tv.css. */
+/* Self-hosted: a game night on local Wi-Fi may have no internet. */
+@import "@fontsource/grenze/latin-400.css";
+@import "@fontsource/grenze/latin-600.css";
+
 :root {
   color-scheme: dark;
-  --bg: #0d0b10; --fg: #e8e2d6; --muted: #8a8292; --accent: #9b2c2c;
+  --baize: #1c2d27; --baize-deep: #111c18; --enamel: #efe6d0; --ink: #1f1a16;
+  --brass: #c9a252; --oxblood: #8f2d2d; --muted: #a3b5aa; --alert: #ff9d8a;
   /* WCAG 2.5.8 min 24px; 44px on touch (players use phones). */
   --target-size: 24px;
 }
 @media (pointer: coarse) { :root { --target-size: 44px; } }
 
 * { box-sizing: border-box; }
+/* Author `display` rules would otherwise beat the hidden attribute. */
+[hidden] { display: none !important; }
 /* overscroll-behavior: a stray pull-down would reload mid-game (resume works, but it's a jarring 2-3 s). */
 html, body { overscroll-behavior: none; }
 body {
-  margin: 0; min-block-size: 100dvh;
-  background: var(--bg); color: var(--fg); font-family: Georgia, serif;
+  margin: 0; min-block-size: 100dvh; line-height: 1.4;
+  background: var(--baize-deep); color: var(--enamel); font-family: Grenze, Georgia, serif;
   overflow-wrap: break-word;
 }
-h1, h2, h3 { text-wrap: balance; }
+h1, h2 { text-wrap: balance; line-height: 1.1; font-weight: 600; margin: 0; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
 
 button {
-  background: var(--accent); color: var(--fg); border: 0; padding: 0.8rem 1rem; font-size: 1rem; border-radius: 6px;
+  background: var(--brass); color: var(--ink); border: 0; border-radius: 3px;
+  padding: 0.7rem 1.2rem; font: 600 1.2rem/1.2 Grenze, Georgia, serif;
   /* manipulation: no double-tap zoom, so fast repeated taps register as taps. */
   touch-action: manipulation;
 }
+button:active { translate: 0 1px; }
+button:disabled { background: var(--baize); color: var(--muted); }
 :where(button, input) { min-block-size: var(--target-size); min-inline-size: var(--target-size); }
-:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
-button.secondary { background: #3a3340; }
-button:disabled { opacity: 0.4; }
-
-input { width: 100%; padding: 0.7rem; font-size: 1.1rem; margin-top: 0.3rem; }
-/* :user-invalid = only after the player touched the field, never on page load. */
-input:user-invalid { outline: 2px solid #ff7a7a; }
-label { display: block; margin-bottom: 1rem; }
+:focus-visible { outline: 3px solid var(--enamel); outline-offset: 2px; }
 
 .muted { color: var(--muted); }
-.error { color: #ff7a7a; }
-.notice { min-height: 1.5em; font-style: italic; }
-.buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
-/* viewport-fit=cover in index.html: keep content clear of notches and the gesture bar. */
-.phone {
-  max-width: 480px; margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
-    max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-}
-.tv { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; padding: 2rem; }
-.tv header { grid-column: 1 / -1; }
-.code { font-size: 2.5rem; letter-spacing: 0.3em; }
-.log-box { grid-column: 1 / -1; }
-/* aspect-ratio set from the house's size in floorMap.ts; capped so the log stays on screen. */
-.map-box { grid-column: 1 / -1; }
-.map-box canvas { display: block; inline-size: 100%; max-block-size: 65vh; margin-inline: auto; object-fit: contain; }
-.swatch { display: inline-block; inline-size: 0.8em; block-size: 0.8em; border-radius: 50%; margin-inline-end: 0.4em; }
-.log-box li:first-child { font-size: 1.4rem; }
-.phase { font-size: 1.1rem; color: var(--muted); }
+.error { color: var(--alert); }
 
-/* ---------- In-game phone screen: full-screen 3D + floating HUD ---------- */
-/* Fixed layer on top of .phone: the 3D view needs the whole screen, not the 480px form column. */
-.play { position: fixed; inset: 0; overflow: hidden; background: #000; }
-.world { position: absolute; inset: 0; }
-/* touch-action none: dragging on the view must never scroll or zoom the page. */
-.world canvas { display: block; touch-action: none; }
-/* HUD text sits on a dark 3D scene: a soft shadow keeps it readable over the flashlight cone. */
-.play :where(h2, p, summary, li) { text-shadow: 0 1px 3px #000; }
-.hud-top {
-  position: absolute; top: 0; left: 0; right: 0; pointer-events: none;
-  padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
-}
-.hud-top h2 { margin: 0; font-size: 1.2rem; }
-.hud-top p { margin: 0.2rem 0 0; font-size: 0.9rem; }
-.toast {
-  position: absolute; left: 50%; translate: -50% 0; top: calc(max(8px, env(safe-area-inset-top, 0px)) + 4.5rem);
-  max-inline-size: min(90vw, 24rem); margin: 0; text-align: center; font-style: italic; pointer-events: none;
-}
-.toast:empty { display: none; }
-.hud-inv {
-  position: absolute; top: max(8px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
-  max-inline-size: 60vw; background: rgb(13 11 16 / 0.8); border-radius: 6px; padding: 0 0.6rem;
-}
-.hud-inv summary { min-block-size: var(--target-size); display: flex; align-items: center; cursor: pointer; }
-.hud-inv ul { margin: 0 0 0.6rem; padding-left: 1.2rem; }
-/* Bottom-left joystick, clear of the gesture bar; knob travel = 40px (world3d/input.ts STICK_RADIUS). */
-.stick {
-  position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px));
-  width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.25);
-  touch-action: none; user-select: none; -webkit-user-select: none;
-}
-.knob { position: absolute; left: 40px; top: 40px; width: 40px; height: 40px; border-radius: 50%; background: rgb(255 255 255 / 0.35); }
-/* Mouse + keyboard: no joystick needed. */
-@media (pointer: fine) { .stick { display: none; } }
-.hud-action {
-  position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px));
-  display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; max-inline-size: 55vw;
-}
-.stats {
-  position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 3.2rem);
-  font: 12px/1.4 ui-monospace, monospace; white-space: pre; background: rgb(0 0 0 / 0.6); padding: 4px 6px; border-radius: 6px; pointer-events: none;
-}
-/* Native <progress> with only accent-color + size: richer styling would disable the native bar. */
-.hud-action progress { inline-size: 10rem; accent-color: var(--accent); }
+/* Enamel name plate: always means "a room of the house". */
+.plate { background: var(--enamel); color: var(--ink); border-radius: 3px; padding: 0.1em 0.5em; font-weight: 600; }
+
+/* Sanity bar (shared/sanity.ts sets --level 0..1 and the ARIA value). */
+.sanity { block-size: 6px; border-radius: 3px; background: rgb(0 0 0 / 0.55); overflow: hidden; }
+.sanity::before { content: ""; display: block; block-size: 100%; inline-size: calc(var(--level, 1) * 100%); background: var(--enamel); }
+.sanity.low::before { background: var(--alert); }

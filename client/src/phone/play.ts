@@ -7,7 +7,20 @@ import { MoveSender } from "../world3d/moveSender.ts";
 import { nearestFurniture } from "../world3d/nearby.ts";
 import { pickQuality } from "../world3d/quality.ts";
 import { Stats } from "../world3d/stats.ts";
-import type { MansionView, MapPayload, PrivateUpdate } from "../shared/types.ts";
+import { AudioEngine } from "../audio/engine.ts";
+import { Ambience } from "../audio/ambience.ts";
+import { ScareSounds } from "../audio/scareSounds.ts";
+import type { AmbienceType, MansionView, MapPayload, PrivateUpdate, ScareEvent, ScareType } from "../shared/types.ts";
+
+const PHONE_VOLUME = 0.9;
+// Vibration per scare (ms on/off). Android only: iOS Safari has no Vibration API.
+const VIBRATION: Record<ScareType, number[]> = {
+  golpe: [60, 200, 60, 140, 90],
+  susurro: [20],
+  portazo: [180],
+  apagon: [40, 60, 40],
+  pasos: [25, 475, 25, 475, 25],
+};
 
 /**
  * The in-game phone screen: 3D view + joystick + "Registrar". Sends only intent
@@ -26,6 +39,10 @@ export class PhonePlay {
   private readonly searchButton = byId<HTMLButtonElement>("search");
   private readonly searchProgress = byId<HTMLProgressElement>("search-progress");
   private readonly stats: Stats | null;
+  private readonly audio = new AudioEngine(PHONE_VOLUME);
+  private readonly ambience = new Ambience(this.audio);
+  private readonly scareSounds = new ScareSounds(this.audio);
+  private ambienceByZone = new Map<string, AmbienceType>();
 
   constructor(private readonly room: Room) {
     const isTouch = matchMedia("(pointer: coarse)").matches;
@@ -35,6 +52,7 @@ export class PhonePlay {
     this.sender = new MoveSender((msg) => room.send("mover", msg));
     // Registered BEFORE the phone sends "listo" (main.ts), or the plan could be dropped.
     listenFloorPlan(room, (map) => this.onMap(map));
+    room.onMessage("susto", (event: ScareEvent) => this.onScare(event));
     this.searchButton.addEventListener("click", () => room.send("buscar"));
     this.bindMouseAim();
     this.world.start((dt) => this.frame(dt));
@@ -61,12 +79,23 @@ export class PhonePlay {
 
   dispose(): void {
     this.world.dispose();
+    this.audio.dispose();
+  }
+
+  /** Same scare for everyone in the room (server-picked): sound at its point, light, vibration. */
+  private onScare(event: ScareEvent): void {
+    this.scareSounds.play(event);
+    this.world.scare(event);
+    if (event.tipo === "apagon") this.ambience.duck(2.5);
+    // Feature check, not try/catch: vibrate is simply absent on iOS.
+    if ("vibrate" in navigator) navigator.vibrate(VIBRATION[event.tipo]);
   }
 
   private onMap(map: MapPayload): void {
     // Reconnects re-send the same plan; World3D ignores it, so don't flash "Cargando" again.
     if (this.map) return;
     this.map = map;
+    this.ambienceByZone = new Map(map.zonas.map((z) => [z.id, z.ambiente]));
     const loading = byId("loading");
     loading.hidden = false;
     this.world
@@ -87,7 +116,17 @@ export class PhonePlay {
     this.world.setOwnFacing(this.facing);
     this.sender.update(dt, { dx: dir.x, dz: dir.y, facing: this.facing });
     this.updateSearchUi();
+    this.updateAudio();
     this.stats?.tick(dt, this.world.renderer);
+  }
+
+  /** Ears follow your rendered avatar; the bed follows the room the SERVER says you're in. */
+  private updateAudio(): void {
+    const pos = this.world.ownPosition();
+    if (pos) this.audio.setListener(pos.x, pos.z);
+    const zone = this.view?.players[this.room.sessionId]?.zone;
+    const ambience = zone ? this.ambienceByZone.get(zone) : undefined;
+    if (ambience) this.ambience.set(ambience);
   }
 
   /** ?stats in the URL shows FPS/draw calls; off by default so players never see it. */

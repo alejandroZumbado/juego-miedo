@@ -332,6 +332,8 @@
   "zonas": [
     {
       "id": "estudio",
+      "cortinas": [{ "x": 5.25, "z": 0.12, "giro": 0, "ancho": 1.2 }],
+      "ambiente": "casa",
       "nombre": "Estudio",
       "rect": {
         "x": 0,
@@ -450,6 +452,7 @@
     },
     {
       "id": "biblioteca",
+      "ambiente": "casa",
       "nombre": "Biblioteca",
       "rect": {
         "x": 8,
@@ -572,6 +575,8 @@
     },
     {
       "id": "atico",
+      "cortinas": [{ "x": 1.1, "z": 0.12, "giro": 0, "ancho": 1.4 }],
+      "ambiente": "viento",
       "nombre": "Ático",
       "rect": {
         "x": 16,
@@ -677,6 +682,8 @@
     },
     {
       "id": "comedor",
+      "cortinas": [{ "x": 5.35, "z": 0.12, "giro": 0, "ancho": 1.2 }],
+      "ambiente": "reloj",
       "nombre": "Comedor",
       "rect": {
         "x": 0,
@@ -835,6 +842,7 @@
     },
     {
       "id": "vestibulo",
+      "ambiente": "reloj",
       "nombre": "Vestíbulo",
       "rect": {
         "x": 8,
@@ -949,6 +957,7 @@
     },
     {
       "id": "escalera",
+      "ambiente": "viento",
       "nombre": "Escalera",
       "rect": {
         "x": 16,
@@ -1024,6 +1033,7 @@
     },
     {
       "id": "cocina",
+      "ambiente": "goteo",
       "nombre": "Cocina",
       "rect": {
         "x": 0,
@@ -1178,6 +1188,7 @@
     },
     {
       "id": "sotano",
+      "ambiente": "cripta",
       "nombre": "Sótano",
       "rect": {
         "x": 8,

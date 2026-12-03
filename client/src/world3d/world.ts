@@ -2,8 +2,10 @@ import * as THREE from "three";
 import { Mansion } from "./mansion.ts";
 import { Avatars } from "./avatars.ts";
 import { Lamps } from "./lamps.ts";
+import { ScareFx } from "./scareFx.ts";
+import { LivingProps } from "./props.ts";
 import type { Quality } from "./quality.ts";
-import type { MapPayload, PlayerView } from "../shared/types.ts";
+import type { MapPayload, PlayerView, ScareEvent } from "../shared/types.ts";
 
 // Camera above and slightly behind: pure 90° top-down hides wall height and looks flat.
 const CAMERA_OFFSET = new THREE.Vector3(0, 9, 3.5);
@@ -11,6 +13,11 @@ const CAMERA_OFFSET = new THREE.Vector3(0, 9, 3.5);
 // ~3.7 m (room cropped, noted in the prototype), so the camera backs off to fit this.
 const MIN_VISIBLE_WIDTH = 6;
 const MAX_ZOOM_OUT = 2;
+const HEMI_INTENSITY = 1.1;
+const MOON_INTENSITY = 0.6;
+// Share of ambient + moon light left during a blackout: shapes barely readable.
+// 0.25 rendered pure black (tone mapping crushes it), which reads as a crash (2026-12-02).
+const BLACKOUT_FLOOR = 0.6;
 
 /**
  * Renderer + scene + camera following your own avatar. Knows nothing about the network:
@@ -25,9 +32,14 @@ export class World3D {
   private readonly ray = new THREE.Raycaster();
   private mansion: Mansion | null = null;
   private lamps: Lamps | null = null;
+  private props: LivingProps | null = null;
   private avatars: Avatars | null = null;
   private lastPlayers: Record<string, PlayerView> | null = null;
   private cameraOffset = CAMERA_OFFSET.clone();
+  private readonly scareFx = new ScareFx();
+  // Kept to dim on a blackout. Not to zero: a fully black screen reads as a bug, not a scare.
+  private hemi!: THREE.HemisphereLight;
+  private moon!: THREE.DirectionalLight;
 
   constructor(
     container: HTMLElement,
@@ -55,6 +67,7 @@ export class World3D {
     if (this.mansion) return;
     this.mansion = new Mansion(this.scene, map);
     this.lamps = new Lamps(this.scene, map.decoracion, this.quality.lampLights);
+    this.props = new LivingProps(this.scene, map);
     this.avatars = new Avatars(this.scene, map.jugadorRadio, this.mySessionId, this.quality);
     // State may have arrived before the plan and won't change again in the lobby: use the last one.
     if (this.lastPlayers) this.avatars.sync(this.lastPlayers);
@@ -78,6 +91,12 @@ export class World3D {
     return this.ray.ray.intersectPlane(this.floorPlane, new THREE.Vector3());
   }
 
+  /** Visual side of a scare: lights stutter (or die on "apagon") and nearby curtains blow. */
+  scare(event: ScareEvent): void {
+    this.scareFx.start(event.tipo, this.clock.elapsedTime);
+    this.props?.gust(event.x, event.z);
+  }
+
   /** Rendered (interpolated) position of your avatar, or null before it exists. */
   ownPosition(): THREE.Vector3 | null {
     return this.avatars?.own()?.root.position ?? null;
@@ -89,9 +108,14 @@ export class World3D {
       // Clamp dt: a backgrounded tab returns with a huge delta.
       const dt = Math.min(this.clock.getDelta(), 0.1);
       onFrame(dt);
-      this.avatars?.update(dt, this.clock.elapsedTime);
+      const light = this.scareFx.level(this.clock.elapsedTime);
+      this.avatars?.update(dt, this.clock.elapsedTime, light);
       const me = this.ownPosition();
-      this.lamps?.update(dt, this.clock.elapsedTime, me);
+      this.lamps?.update(dt, this.clock.elapsedTime, me, light);
+      this.props?.update(dt, this.clock.elapsedTime);
+      const ambient = BLACKOUT_FLOOR + (1 - BLACKOUT_FLOOR) * light;
+      this.hemi.intensity = HEMI_INTENSITY * ambient;
+      this.moon.intensity = MOON_INTENSITY * ambient;
       if (me) {
         this.mansion?.updateCutaway(me.z, dt);
         this.camera.position.copy(me).add(this.cameraOffset);
@@ -112,12 +136,13 @@ export class World3D {
     this.scene.background = new THREE.Color(0x000000);
     // Dim ambient: enough to read shapes, dark enough that the flashlight and lamps matter.
     // 0.6 read as pitch black on rugs and dark woods (2026-12-02 review), hence 1.1.
-    this.scene.add(new THREE.HemisphereLight(0x46506a, 0x1c130c, 1.1));
+    this.hemi = new THREE.HemisphereLight(0x46506a, 0x1c130c, HEMI_INTENSITY);
+    this.scene.add(this.hemi);
     // Cold "moonlight" for readable furniture edges. No shadows: the flashlight is the only
     // shadow-casting light, which keeps low-end phones within budget.
-    const moon = new THREE.DirectionalLight(0x7f8fb8, 0.6);
-    moon.position.set(-4, 6, -2);
-    this.scene.add(moon);
+    this.moon = new THREE.DirectionalLight(0x7f8fb8, MOON_INTENSITY);
+    this.moon.position.set(-4, 6, -2);
+    this.scene.add(this.moon);
   }
 
   private resize(container: HTMLElement): void {

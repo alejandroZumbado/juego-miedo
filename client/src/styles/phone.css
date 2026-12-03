@@ -1,0 +1,76 @@
+/* viewport-fit=cover in index.html: every edge is padded by the safe-area insets. */
+:root {
+  --edge-top: max(10px, env(safe-area-inset-top, 0px)); --edge-right: max(14px, env(safe-area-inset-right, 0px));
+  --edge-bottom: max(16px, env(safe-area-inset-bottom, 0px)); --edge-left: max(14px, env(safe-area-inset-left, 0px));
+}
+
+/* ---------- Join form ---------- */
+#join {
+  min-block-size: 100dvh; max-inline-size: 26rem; margin-inline: auto;
+  display: flex; flex-direction: column; justify-content: center; gap: 1.2rem;
+  padding: var(--edge-top) max(1.5rem, var(--edge-right)) var(--edge-bottom) max(1.5rem, var(--edge-left));
+}
+#join h1 { font-size: 2.6rem; }
+#join label { display: grid; gap: 0.3rem; font-size: 1.1rem; }
+#join input {
+  inline-size: 100%; border: 0; border-radius: 3px; padding: 0.6rem 0.8rem;
+  background: var(--enamel); color: var(--ink); font: 600 1.4rem/1.2 Grenze, Georgia, serif;
+}
+#join #code { font-size: 2.2rem; letter-spacing: 0.25em; text-transform: uppercase; }
+/* :user-invalid = only after the player touched the field, never on page load. */
+#join input:user-invalid { outline: 3px solid var(--alert); }
+#join .error { margin: 0; min-block-size: 1.4em; }
+
+/* ---------- In game: full-screen 3D + floating HUD ---------- */
+.play { position: fixed; inset: 0; overflow: hidden; background: #000; }
+.world { position: absolute; inset: 0; }
+/* touch-action none: dragging on the view must never scroll or zoom the page. */
+.world canvas { display: block; touch-action: none; }
+
+.hud-top {
+  position: absolute; top: var(--edge-top); left: var(--edge-left); max-inline-size: 55vw;
+  display: grid; justify-items: start; gap: 0.4rem; pointer-events: none;
+}
+.hud-top h2 { font-size: 1.3rem; }
+.hud-top h2:empty { display: none; }
+.hud-top .sanity { inline-size: 7rem; }
+/* Text straight on the 3D scene: the shadow keeps it readable over the flashlight cone. */
+.hud-top p { margin: 0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+.hud-top p:empty { display: none; }
+
+.toast {
+  position: absolute; left: 50%; translate: -50% 0; bottom: calc(var(--edge-bottom) + 9rem);
+  inline-size: max-content; max-inline-size: min(88vw, 24rem); margin: 0; padding: 0.5rem 0.9rem;
+  border-radius: 3px; background: rgb(17 28 24 / 0.9); font-size: 1.15rem; text-align: center; pointer-events: none;
+}
+.toast:empty { display: none; }
+
+.hud-inv {
+  position: absolute; top: var(--edge-top); right: var(--edge-right); max-inline-size: 60vw;
+  background: rgb(17 28 24 / 0.9); border-radius: 3px; padding: 0 0.8rem;
+}
+.hud-inv summary { min-block-size: var(--target-size); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.hud-inv p { margin: 0 0 0.4rem; }
+.hud-inv ul { padding-block-end: 0.7rem; font-size: 1.1rem; }
+
+/* Knob travel = 40px (world3d/input.ts STICK_RADIUS): don't resize one without the other. */
+.stick {
+  position: absolute; left: var(--edge-left); bottom: var(--edge-bottom);
+  width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgb(201 162 82 / 0.6);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.knob { position: absolute; left: 40px; top: 40px; width: 40px; height: 40px; border-radius: 50%; background: rgb(201 162 82 / 0.75); }
+/* Mouse + keyboard: no joystick needed. */
+@media (pointer: fine) { .stick { display: none; } }
+
+.hud-action {
+  position: absolute; right: var(--edge-right); bottom: var(--edge-bottom); max-inline-size: 50vw;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;
+}
+/* Native <progress> with only accent-color + size: richer styling would disable the native bar. */
+.hud-action progress { inline-size: 10rem; max-inline-size: 100%; accent-color: var(--brass); }
+
+.stats {
+  position: absolute; left: var(--edge-left); top: calc(var(--edge-top) + 5rem); pointer-events: none;
+  font: 12px/1.4 ui-monospace, monospace; white-space: pre; background: rgb(0 0 0 / 0.6); padding: 4px 6px;
+}

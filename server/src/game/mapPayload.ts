@@ -2,6 +2,9 @@ import { DOOR_WIDTH, PLAYER_RADIUS, footprintOf, type Scenario } from "./scenari
 import { WALL_THICKNESS, buildWalls } from "./movement.ts";
 import { SEARCH_RANGE, SEARCH_SECONDS } from "./search.ts";
 import { rectAround, type Rect } from "./scenarioGeometry.ts";
+import type { AmbienceType } from "./scares.ts";
+
+const DEFAULT_AMBIENCE: AmbienceType = "casa";
 
 /**
  * Static floor plan sent once per client (message "mapa"), so phone and TV draw
@@ -15,8 +18,8 @@ export interface MapPayload {
   // Search rules travel with the plan so the phone shows "Registrar" exactly when the server accepts it.
   alcanceRegistro: number;
   segundosRegistro: number;
-  /** `piso`/`pared`: texture ids, absent = house default. */
-  zonas: { id: string; nombre: string; rect: Rect; piso?: string; pared?: string }[];
+  /** `piso`/`pared`: texture ids, absent = house default. `ambiente`: room sound bed (always set). */
+  zonas: { id: string; nombre: string; rect: Rect; piso?: string; pared?: string; ambiente: AmbienceType }[];
   puertas: { entre: string[]; x: number; z: number; eje: "x" | "z" }[];
   paredes: Rect[];
   /** World coords: (x, z) = center; `rect` = collision footprint already rotated. */
@@ -25,6 +28,8 @@ export interface MapPayload {
   decoracion: { archivo: string; x: number; z: number; y: number; giro: number }[];
   /** World-space rect of each rug + its texture id. */
   alfombras: { rect: Rect; textura: string }[];
+  /** World coords of each curtain + the room it's in (wind rooms sway more). */
+  cortinas: { zona: string; x: number; z: number; giro: number; ancho: number }[];
 }
 
 /** Built once per room: the plan never changes during a game. */
@@ -36,7 +41,15 @@ export function buildMapPayload(scenario: Scenario): MapPayload {
     alcanceRegistro: SEARCH_RANGE,
     segundosRegistro: SEARCH_SECONDS,
     // Explicit picks (not spreads) so new secret fields in ZoneDef can't leak by accident.
-    zonas: scenario.zonas.map((z) => ({ id: z.id, nombre: z.nombre, rect: z.rect, piso: z.piso, pared: z.pared })),
+    zonas: scenario.zonas.map((z) => ({
+      id: z.id,
+      nombre: z.nombre,
+      rect: z.rect,
+      piso: z.piso,
+      pared: z.pared,
+      // `sustos` stays server-side: knowing a room's scare list would spoil what can happen there.
+      ambiente: z.ambiente ?? DEFAULT_AMBIENCE,
+    })),
     puertas: scenario.puertas.map((d) => ({ entre: d.entre, x: d.x, z: d.z, eje: d.eje })),
     paredes: buildWalls(scenario),
     muebles: scenario.zonas.flatMap((zone) =>
@@ -65,6 +78,9 @@ export function buildMapPayload(scenario: Scenario): MapPayload {
         rect: rectAround(zone.rect.x + r.x, zone.rect.z + r.z, r.ancho, r.fondo),
         textura: r.textura,
       })),
+    ),
+    cortinas: scenario.zonas.flatMap((zone) =>
+      (zone.cortinas ?? []).map((c) => ({ zona: zone.id, x: zone.rect.x + c.x, z: zone.rect.z + c.z, giro: c.giro, ancho: c.ancho })),
     ),
   };
 }

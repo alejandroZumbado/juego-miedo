@@ -1,5 +1,6 @@
 import mansionPrueba from "../data/mansion-prueba.json" with { type: "json" };
 import { footprint, rectAround, rectInside, rectsOverlap, sharedWall, type Rect } from "./scenarioGeometry.ts";
+import { AMBIENCE_TYPES, SCARE_TYPES, type AmbienceType, type ScareType } from "./scares.ts";
 
 /** Door opening width in meters. Same value the wall generator will cut out. */
 export const DOOR_WIDTH = 1.2;
@@ -52,6 +53,18 @@ export interface DecorDef {
   solido?: boolean;
 }
 
+/**
+ * Cloth curtain hung against a wall (fake window), animated on the client so rooms don't look
+ * frozen. Visual only: not solid, not searchable. (x, z) = center local to the room, at the wall;
+ * `giro` like models (0 = faces south, i.e. hung on the north wall); `ancho` in meters.
+ */
+export interface CurtainDef {
+  x: number;
+  z: number;
+  giro: number;
+  ancho: number;
+}
+
 /** Textured floor patch (rug). Visual only: players walk over it. (x, z) = center, local to the room. */
 export interface RugDef {
   x: number;
@@ -68,9 +81,14 @@ interface ZoneFile {
   rect: Rect;
   piso?: string;
   pared?: string;
+  /** Looping sound bed of the room; omitted = "casa" (plain creaky house). */
+  ambiente?: AmbienceType;
+  /** Scares this room may play; omitted = any. E.g. no "portazo" in a room with no doors nearby. */
+  sustos?: ScareType[];
   muebles: FurnitureDef[];
   decoracion?: DecorDef[];
   alfombras?: RugDef[];
+  cortinas?: CurtainDef[];
 }
 
 /** Scenario JSON shape: doors only name the two rooms; geometry is derived on load. */
@@ -125,6 +143,7 @@ export function buildScenario(file: ScenarioFile): Scenario {
   if (byId.size !== file.zonas.length) errors.push("hay ids de zona repetidos");
   if (!byId.has(file.inicio)) errors.push(`zona de inicio desconocida "${file.inicio}"`);
   checkRooms(file.zonas, errors);
+  checkSounds(file.zonas, errors);
   const footprints = checkFurniture(file, errors);
   const puertas = buildDoors(file, byId, errors);
   checkDoorsClear(puertas, footprints, errors);
@@ -144,6 +163,18 @@ function checkRooms(zonas: ZoneFile[], errors: string[]): void {
   for (let i = 0; i < zonas.length; i++) {
     for (let j = i + 1; j < zonas.length; j++) {
       if (rectsOverlap(zonas[i].rect, zonas[j].rect)) errors.push(`"${zonas[i].id}" se solapa con "${zonas[j].id}"`);
+    }
+  }
+}
+
+/** JSON is typed loosely: a typo like "vientos" would silently play nothing, so fail on load. */
+function checkSounds(zonas: ZoneFile[], errors: string[]): void {
+  const ambiences: readonly string[] = AMBIENCE_TYPES;
+  const scares: readonly string[] = SCARE_TYPES;
+  for (const z of zonas) {
+    if (z.ambiente !== undefined && !ambiences.includes(z.ambiente)) errors.push(`"${z.id}" tiene ambiente desconocido "${z.ambiente}"`);
+    for (const s of z.sustos ?? []) {
+      if (!scares.includes(s)) errors.push(`"${z.id}" tiene susto desconocido "${s}"`);
     }
   }
 }
@@ -187,6 +218,12 @@ function checkFurniture(file: ScenarioFile, errors: string[]): Map<string, Rect>
       const rect = rectAround(zone.rect.x + r.x, zone.rect.z + r.z, r.ancho, r.fondo);
       if (!rectInside(rect, zone.rect)) errors.push(`alfombra ${r.textura} se sale de "${zone.id}"`);
     }
+    (zone.cortinas ?? []).forEach((c, i) => {
+      // Center inside and positive width is enough: they hang flat on a wall, nothing collides.
+      if (!(c.ancho > 0) || c.x < 0 || c.x > zone.rect.ancho || c.z < 0 || c.z > zone.rect.fondo) {
+        errors.push(`cortina ${zone.id}/${i} fuera del cuarto o sin ancho`);
+      }
+    });
     const inRoom: { id: string; rect: Rect }[] = [];
     for (const f of solidsOf(zone)) {
       const model = file.modelos[f.modelo];

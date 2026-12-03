@@ -77,13 +77,16 @@ export class Lamps {
     }
   }
 
-  /** Flicker every lamp; move the real lights to the lamps nearest `viewer`. Call every frame. */
-  update(dt: number, time: number, viewer: THREE.Vector3 | null): void {
+  /**
+   * Flicker every lamp; move the real lights to the lamps nearest `viewer`. Call every frame.
+   * @param scale scare multiplier (0 = blackout, see ScareFx); 1 = normal.
+   */
+  update(dt: number, time: number, viewer: THREE.Vector3 | null, scale = 1): void {
     for (const lamp of this.lamps) {
-      lamp.flicker = flicker(time, lamp.phase);
+      lamp.flicker = flicker(time, lamp.phase) * scale;
       (lamp.halo.material as THREE.SpriteMaterial).opacity = lamp.flicker;
       lamp.halo.scale.setScalar(lamp.emitter.haloSize * (0.92 + 0.08 * lamp.flicker));
-      (lamp.pool.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.45 * lamp.flicker;
+      (lamp.pool.material as THREE.MeshBasicMaterial).opacity = (0.55 + 0.45 * lamp.flicker) * scale;
     }
     this.sinceReassign += dt;
     if (viewer && this.sinceReassign >= REASSIGN_EVERY) {

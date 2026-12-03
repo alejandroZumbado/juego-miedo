@@ -4,6 +4,7 @@ import { byId, el } from "../shared/dom.ts";
 import { SavedSession } from "../shared/session.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
 import { phaseLabel } from "../shared/phase.ts";
+import { setSanity } from "../shared/sanity.ts";
 import { PhonePlay } from "./play.ts";
 import type { MansionView, PrivateUpdate } from "../shared/types.ts";
 
@@ -94,7 +95,7 @@ function renderPublic(room: Room, view: MansionView): void {
   if (!me) return;
   const zone = view.zones[me.zone];
   // State arrives ~20×/s while people walk: only touch the DOM when the text really changes.
-  setText("me", `${me.name} · Cordura ${me.sanity}`);
+  setSanity(byId("sanity"), me.sanity);
   setText("zone", zone?.name ?? me.zone);
   setText("phase", phaseLabel(view));
 }
@@ -116,8 +117,10 @@ function setText(id: string, text: string): void {
 
 function renderPrivate(payload: PrivateUpdate): void {
   showNotice(payload.aviso ?? "");
+  // Count on the closed panel: you notice a new item without opening it.
+  setText("inventory-title", payload.inventario.length ? `Inventario (${payload.inventario.length})` : "Inventario");
   byId("inventory").replaceChildren(
-    ...(payload.inventario.length ? payload.inventario.map((item) => el("li", item)) : [el("li", "(vacío)", "muted")]),
+    ...(payload.inventario.length ? payload.inventario.map((item) => el("li", item)) : [el("li", "Vacío. Registra los muebles.", "muted")]),
   );
 }
 

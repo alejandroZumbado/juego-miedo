@@ -42,14 +42,15 @@ class Avatar {
     this.root.rotation.y = facing;
   }
 
-  update(dt: number, time: number): void {
+  /** @param lightScale 0..1 from scares (blackout/stutter); 1 = normal. */
+  update(dt: number, time: number, lightScale = 1): void {
     const blend = 1 - Math.exp(-FOLLOW_RATE * dt);
     this.root.position.lerp(this.target, blend);
     this.root.rotation.y += shortestAngle(this.root.rotation.y, this.targetFacing) * blend;
     if (this.light) {
       // Small random dimming: a cheap, believable "old flashlight" cue.
       const noise = Math.sin(time * 23) * Math.sin(time * 7.3);
-      this.light.intensity = noise > 0.97 ? 12 : 45;
+      this.light.intensity = (noise > 0.97 ? 12 : 45) * lightScale;
     }
   }
 
@@ -122,7 +123,8 @@ export class Avatars {
     return this.bySession.get(this.mySessionId);
   }
 
-  update(dt: number, time: number): void {
-    for (const avatar of this.bySession.values()) avatar.update(dt, time);
+  /** @param lightScale scare multiplier for your flashlight (see ScareFx). */
+  update(dt: number, time: number, lightScale = 1): void {
+    for (const avatar of this.bySession.values()) avatar.update(dt, time, lightScale);
   }
 }
