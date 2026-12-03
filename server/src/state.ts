@@ -14,6 +14,8 @@ export const PlayerState = schema({
   z: t.float32(),
   facing: t.float32(),
   sanity: t.uint8(),
+  // What the TV says this player is doing ("Registra el sofá"), never the outcome. "" = nothing special.
+  doing: t.string(),
   connected: t.boolean(),
   // Public on purpose: the TV shows WHO already chose, never WHAT (choice lives server-side).
   // Unused since turns were removed; kept for the upcoming timed votes.
@@ -36,11 +38,27 @@ export type ZoneState = SchemaType<typeof ZoneState>;
  */
 export type Phase = "espera" | "explorando";
 
+/**
+ * Public position of the monster: the TV shows where it walks and phones in its room see it.
+ * Who steers it (AI or a traitor) is NOT here on purpose: see game/monster.ts.
+ */
+export const MonsterState = schema({
+  active: t.boolean(),
+  x: t.float32(),
+  z: t.float32(),
+  facing: t.float32(),
+  zone: t.string(),
+}, "MonsterState");
+export type MonsterState = SchemaType<typeof MonsterState>;
+
 export const MansionState = schema({
   scenarioName: t.string(),
   phase: t.string(),
   round: t.uint16(),
   secondsLeft: t.uint8(),
+  // Seconds since the game started (the TV's clock).
+  elapsed: t.uint16(),
+  monster: t.ref(MonsterState),
   players: t.map(PlayerState),
   zones: t.map(ZoneState),
   // Narration feed for the TV: describes WHAT people do, never the outcome.

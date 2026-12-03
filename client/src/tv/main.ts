@@ -5,28 +5,57 @@ import { SavedSession } from "../shared/session.ts";
 import { setSanity } from "../shared/sanity.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
 import { listenFloorPlan } from "../shared/floorPlan.ts";
+import { pickQuality } from "../world3d/quality.ts";
 import { FloorMap, colorFor } from "./floorMap.ts";
+import { TvStage } from "./stage.ts";
 import { BellBoard } from "./bells.ts";
+import { NarratorVoice } from "./voice.ts";
+import { setUpTools } from "./tools.ts";
 import { AudioEngine } from "../audio/engine.ts";
 import { Ambience } from "../audio/ambience.ts";
-import type { MansionView, PlayerView } from "../shared/types.ts";
+import type { MansionView, MapPayload, PlayerView } from "../shared/types.ts";
 
 // Injected by vite.config.ts: the TV is often opened as localhost, which a phone can't reach.
 declare const __LAN_HOST__: string;
 
 const status = byId("status");
-const floorMap = new FloorMap(byId<HTMLCanvasElement>("map"));
-
 const bells = new BellBoard(byId("bells"), byId<HTMLTemplateElement>("bell-icon"));
-// Older lines are history nobody reads from the sofa, and they'd steal height from the plan.
-const VISIBLE_LOG_LINES = 3;
+// Older lines are history nobody reads from the sofa, and they'd steal height from the house.
+const VISIBLE_LOG_LINES = 4;
 
 const session = new SavedSession("juego-miedo:tv");
 
 // Soft house-wide bed on the TV (decided 2026-12-02); room sounds and scares stay on phones,
 // where they're private. Created now; it starts sounding on the first click/key (autoplay rule).
 const TV_VOLUME = 0.5;
-new Ambience(new AudioEngine(TV_VOLUME)).set("mansion");
+const ambience = new Ambience(new AudioEngine(TV_VOLUME));
+ambience.set("mansion");
+const narrator = new NarratorVoice({
+  line: byId("spoken"),
+  toggle: byId<HTMLButtonElement>("voice"),
+  duck: (seconds) => ambience.duck(seconds),
+});
+
+const stage = createStage();
+const house: { setMap(map: MapPayload): unknown; setView(view: MansionView): void } = stage ?? flatPlan();
+
+/** The 3D house, or null if this browser can't draw it (some smart TVs) or `?mapa=2d` asks for the flat plan. */
+function createStage(): TvStage | null {
+  if (new URLSearchParams(location.search).get("mapa") === "2d") return null;
+  try {
+    return new TvStage(byId("stage"), byId("house-area"), byId("eyes-area"), pickQuality(location.search, false));
+  } catch (err) {
+    console.warn("Sin 3D en este navegador; se usa el plano:", err);
+    return null;
+  }
+}
+
+function flatPlan(): FloorMap {
+  byId("stage").hidden = true;
+  const canvas = byId<HTMLCanvasElement>("map");
+  canvas.hidden = false;
+  return new FloorMap(canvas);
+}
 
 async function start(): Promise<void> {
   try {
@@ -37,6 +66,7 @@ async function start(): Promise<void> {
     // The TV sits untouched for long stretches; without this it dims/sleeps mid-game.
     void keepScreenOn();
     byId("start").onclick = () => room.send("empezar");
+    setUpTools(byId("tools"), (order) => room.send("monstruo", order));
     await showJoinInfo(room.roomId);
     room.onStateChange((state) => render(state.toJSON() as MansionView));
     room.onDrop(() => (status.textContent = "Conexión perdida. Reconectando…"));
@@ -48,12 +78,26 @@ async function start(): Promise<void> {
       session.clear();
       status.textContent = "Se perdió la sala. Recarga la página para crear una nueva.";
     });
-    room.onMessage("campana", (zoneId: string) => bells.ring(zoneId));
-    listenFloorPlan(room, (map) => floorMap.setMap(map));
+    room.onMessage("campana", (zoneId: string) => {
+      bells.ring(zoneId);
+      stage?.scare(zoneId);
+    });
+    room.onMessage("locucion", (line: string) => narrator.say(line));
+    listenFloorPlan(room, (map) => void showHouse(map));
     // Only now that every handler exists: the server answers with the floor plan.
     room.send("listo");
   } catch (err) {
     status.textContent = `Error: ${errorMessage(err)}`;
+  }
+}
+
+async function showHouse(map: MapPayload): Promise<void> {
+  try {
+    await house.setMap(map);
+  } catch (err) {
+    // The game still works without furniture models; say so instead of failing silently.
+    console.error(err);
+    status.textContent = `No se pudo cargar toda la mansión: ${errorMessage(err)}`;
   }
 }
 
@@ -71,17 +115,24 @@ async function showJoinInfo(code: string): Promise<void> {
   status.textContent = "";
 }
 
-// State arrives ~20×/s while people walk (positions). The canvas animates on its own;
+byId("eyes-big").addEventListener("click", (event) => {
+  if (!stage) return;
+  stage.eyesBig = !stage.eyesBig;
+  (event.currentTarget as HTMLElement).setAttribute("aria-pressed", String(stage.eyesBig));
+});
+
+// State arrives ~20×/s while people walk (positions). The 3D view animates on its own;
 // the text lists are rebuilt only when their text actually changes.
 let lastPlayersKey = "";
 let lastLogKey = "";
 
 function render(view: MansionView): void {
-  floorMap.setView(view);
-  byId("scenario").textContent = view.scenarioName;
+  house.setView(view);
+  setText("scenario", view.scenarioName);
   byId("tv").dataset.phase = view.phase;
   bells.sync(view.zones);
-  byId("start").hidden = view.phase !== "espera";
+  renderFacts(view);
+  renderMonster(view);
 
   const players = Object.entries(view.players);
   byId<HTMLButtonElement>("start").disabled = players.length === 0;
@@ -95,29 +146,51 @@ function render(view: MansionView): void {
   const logKey = view.log.join("\n");
   if (logKey !== lastLogKey) {
     lastLogKey = logKey;
-    // Newest first: the narrator's latest line is what the room should look at.
     byId("log").replaceChildren(...[...view.log].reverse().slice(0, VISIBLE_LOG_LINES).map((line) => el("li", line)));
   }
 }
 
+function renderFacts(view: MansionView): void {
+  const zones = Object.values(view.zones);
+  setText("clock", `${Math.floor(view.elapsed / 60)}:${String(view.elapsed % 60).padStart(2, "0")}`);
+  setText("explored", `${zones.filter((z) => z.explored).length} de ${zones.length}`);
+}
+
+function renderMonster(view: MansionView): void {
+  // Without 3D there are no "eyes" to show.
+  byId("eyes").hidden = !stage || !view.monster.active;
+  const zone = view.zones[view.monster.zone];
+  setText("eyes-place", zone?.explored ? `Algo camina: ${zone.name}` : "Algo camina donde nadie ha entrado");
+}
+
+function setText(id: string, text: string): void {
+  const node = byId(id);
+  if (node.textContent !== text) node.textContent = text;
+}
+
 /** Everything a player line shows; also the key that decides when to rebuild the list. */
 function playerText(view: MansionView, p: PlayerView): string {
-  return [p.name, roomText(view, p), p.sanity].join("|");
+  return [p.name, roomText(view, p), p.sanity, p.doing, inDanger(view, p)].join("|");
+}
+
+function inDanger(view: MansionView, p: PlayerView): boolean {
+  return p.connected && view.monster.active && view.monster.zone === p.zone;
 }
 
 function roomText(view: MansionView, p: PlayerView): string {
   return p.connected ? (view.zones[p.zone]?.name ?? p.zone) : "Sin conexión";
 }
 
-/** Text line with a swatch of the player's dot color, so the table can match names to dots. */
+/** Text line with a swatch of the player's color in the house, so the table can match names to figures. */
 function playerLine(view: MansionView, id: string, p: PlayerView): HTMLLIElement {
   const line = el("li", "", p.connected ? "" : "muted");
+  line.classList.toggle("in-danger", inDanger(view, p));
   const swatch = el("span", "", "swatch");
   swatch.style.background = colorFor(id);
   swatch.setAttribute("aria-hidden", "true");
   const sanity = el("div", "", "sanity");
   setSanity(sanity, p.sanity);
-  line.append(swatch, el("span", p.name, "name"), el("span", roomText(view, p), "room"), sanity);
+  line.append(swatch, el("span", p.name, "name"), el("span", roomText(view, p), "room"), el("span", p.doing, "doing"), sanity);
   return line;
 }
 

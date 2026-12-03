@@ -101,7 +101,12 @@ export function stepPosition(
 
 function tryAxis(pos: { x: number; z: number }, axis: "x" | "z", delta: number, colliders: Rect[]): number {
   const moved = { ...pos, [axis]: pos[axis] + delta };
-  return colliders.some((box) => hits(moved, box)) ? pos[axis] : moved[axis];
+  return isBlocked(moved, colliders) ? pos[axis] : moved[axis];
+}
+
+/** True if a body standing at `p` would touch a wall or furniture. */
+export function isBlocked(p: { x: number; z: number }, colliders: Rect[]): boolean {
+  return colliders.some((box) => hits(p, box));
 }
 
 function hits(p: { x: number; z: number }, b: Rect): boolean {

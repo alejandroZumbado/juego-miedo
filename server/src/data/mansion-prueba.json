@@ -332,9 +332,11 @@
   "zonas": [
     {
       "id": "estudio",
+      "locucion": "El estudio. Alguien escribía aquí, y dejó la frase a medias.",
       "cortinas": [{ "x": 5.25, "z": 0.12, "giro": 0, "ancho": 1.2 }],
       "ambiente": "casa",
       "nombre": "Estudio",
+      "articulo": "el",
       "rect": {
         "x": 0,
         "z": 0,
@@ -452,8 +454,10 @@
     },
     {
       "id": "biblioteca",
+      "locucion": "La biblioteca. Falta un libro en cada estante, siempre en el mismo lugar.",
       "ambiente": "casa",
       "nombre": "Biblioteca",
+      "articulo": "la",
       "rect": {
         "x": 8,
         "z": 0,
@@ -575,9 +579,11 @@
     },
     {
       "id": "atico",
+      "locucion": "El ático. Aquí subían lo que no se atrevían a quemar.",
       "cortinas": [{ "x": 1.1, "z": 0.12, "giro": 0, "ancho": 1.4 }],
       "ambiente": "viento",
       "nombre": "Ático",
+      "articulo": "el",
       "rect": {
         "x": 16,
         "z": 0,
@@ -682,9 +688,11 @@
     },
     {
       "id": "comedor",
+      "locucion": "El comedor. La mesa está puesta para uno más de los que son.",
       "cortinas": [{ "x": 5.35, "z": 0.12, "giro": 0, "ancho": 1.2 }],
       "ambiente": "reloj",
       "nombre": "Comedor",
+      "articulo": "el",
       "rect": {
         "x": 0,
         "z": 6,
@@ -844,6 +852,7 @@
       "id": "vestibulo",
       "ambiente": "reloj",
       "nombre": "Vestíbulo",
+      "articulo": "el",
       "rect": {
         "x": 8,
         "z": 6,
@@ -957,8 +966,10 @@
     },
     {
       "id": "escalera",
+      "locucion": "La escalera. Cuenten los peldaños al subir. Al bajar serán otros.",
       "ambiente": "viento",
       "nombre": "Escalera",
+      "articulo": "la",
       "rect": {
         "x": 16,
         "z": 6,
@@ -1033,8 +1044,10 @@
     },
     {
       "id": "cocina",
+      "locucion": "La cocina. El fogón sigue tibio.",
       "ambiente": "goteo",
       "nombre": "Cocina",
+      "articulo": "la",
       "rect": {
         "x": 0,
         "z": 12,
@@ -1188,8 +1201,10 @@
     },
     {
       "id": "sotano",
+      "locucion": "El sótano. Si oyen respirar, no es el viento. Aquí no entra el viento.",
       "ambiente": "cripta",
       "nombre": "Sótano",
+      "articulo": "el",
       "rect": {
         "x": 8,
         "z": 12,

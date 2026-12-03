@@ -78,11 +78,15 @@ export interface RugDef {
 interface ZoneFile {
   id: string;
   nombre: string;
+  /** "el"/"la", so the narrator says "en el ático" and not "en Ático". Omitted for proper names. */
+  articulo?: string;
   rect: Rect;
   piso?: string;
   pared?: string;
   /** Looping sound bed of the room; omitted = "casa" (plain creaky house). */
   ambiente?: AmbienceType;
+  /** What the TV narrator says when someone opens this room for the first time. PUBLIC: no loot, no secrets. */
+  locucion?: string;
   /** Scares this room may play; omitted = any. E.g. no "portazo" in a room with no doors nearby. */
   sustos?: ScareType[];
   muebles: FurnitureDef[];

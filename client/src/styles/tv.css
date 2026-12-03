@@ -1,44 +1,84 @@
 /* Read from a sofa: the whole scale grows with the screen. */
-html { font-size: clamp(1rem, 0.6rem + 0.7vw, 2rem); }
+html { font-size: clamp(0.8rem, 0.45rem + 0.65vw, 2rem); }
 
-.tv { min-block-size: 100dvh; padding: 1.5rem; display: grid; gap: 1.2rem; }
-.tv .code { font-weight: 600; letter-spacing: 0.2em; color: var(--brass); }
-.players li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.1rem 0.6rem; padding-block: 0.35rem; }
+/* The 3D house sits behind everything; panels float over it. */
+.stage { position: fixed; inset: 0; z-index: -1; }
+.stage canvas { display: block; }
+.tv { min-block-size: 100dvh; padding: 1.2rem; display: grid; gap: 0.8rem; }
+.tv p { margin: 0; }
+
+button.small { font-size: 0.95rem; padding: 0.35rem 0.8rem; background: var(--baize); color: var(--enamel); }
+button.small[aria-pressed="true"] { background: var(--brass); color: var(--ink); }
+
+.facts { display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; margin: 0; }
+.facts dt { font-size: 0.9rem; color: var(--muted); }
+.facts dd { margin: 0; font-size: 1.4rem; line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.facts .code { letter-spacing: 0.15em; color: var(--brass); }
+
+.players li { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 0.1rem 0.6rem; padding-block: 0.3rem; }
 .players .name { font-weight: 600; font-size: 1.2rem; }
-.players .sanity { grid-column: 2 / -1; }
-.swatch { inline-size: 0.9em; block-size: 0.9em; border-radius: 50%; }
+.players :is(.doing, .sanity) { grid-column: 2 / -1; }
+.players .doing { font-size: 0.95rem; color: var(--muted); }
+.players .doing:empty { display: none; }
+/* The monster is in their room: the one thing the table must notice. */
+.players .in-danger .room { background: var(--oxblood); color: var(--enamel); border-radius: 3px; padding-inline: 0.4em; }
+/* A full house (7+) has to fit without scrolling: nobody scrolls a TV. */
+.players:has(li:nth-child(7)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.2rem 0.9rem; }
+.players:has(li:nth-child(7)) li { grid-template-columns: auto minmax(0, 1fr); padding-block: 0.1rem; }
+.players:has(li:nth-child(7)) .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.1; }
+.players:has(li:nth-child(7)) .room { grid-column: 2; justify-self: start; font-size: 0.9rem; line-height: 1.1; }
+.players:has(li:nth-child(7)) .doing { display: none; }
+.swatch { inline-size: 0.8em; block-size: 0.8em; border-radius: 50%; }
 
-/* ---------- Lobby: the only job is getting people in ---------- */
-.tv[data-phase="espera"] { place-content: center; }
-.tv[data-phase="espera"] :is(.narration, .map-box, .bells) { display: none; }
-.tv[data-phase="espera"] .side { display: grid; grid-template-columns: auto minmax(0, 26rem); column-gap: 3rem; row-gap: 0.8rem; align-content: center; }
-.tv[data-phase="espera"] #qr { grid-row: 1 / span 7; align-self: center; border-radius: 3px; }
-.tv[data-phase="espera"] .side > :not(#qr) { grid-column: 2; margin: 0; }
-.tv[data-phase="espera"] h1 { font-size: 3rem; }
-.tv[data-phase="espera"] .code { font-size: 3.5rem; line-height: 1; display: block; }
-.tv[data-phase="espera"] .players :is(.sanity, .room) { display: none; }
+/* ---------- Lobby: getting people in, with the house waiting beside it ---------- */
+.tv[data-phase="espera"] { grid-template-columns: minmax(22rem, 30rem) minmax(0, 1fr); }
+.tv[data-phase="espera"] :is(.narration, .feed, .bells, .eyes, .tools, .playing-only) { display: none; }
+.tv[data-phase="espera"] .side { order: -1; align-content: center; padding: 2rem; gap: 1rem; }
+.tv[data-phase="espera"] #qr { justify-self: start; border-radius: 3px; max-inline-size: 100%; block-size: auto !important; }
+.tv[data-phase="espera"] h1 { font-size: 2.8rem; }
+.tv[data-phase="espera"] .code { font-size: 3.5rem; }
+.tv[data-phase="espera"] .players :is(.sanity, .room, .doing) { display: none; }
 .tv[data-phase="espera"] #start { justify-self: start; font-size: 1.4rem; }
 
-/* ---------- Playing: narration, plan, bells; everything on one screen ---------- */
+/* ---------- Playing: house in the middle, everything else around it ---------- */
 .tv[data-phase="explorando"] {
   block-size: 100dvh;
-  grid-template: "narration narration" auto "map side" minmax(0, 1fr) "bells bells" auto / minmax(0, 1fr) minmax(14rem, 20rem);
+  grid-template: "narration side" auto "map side" minmax(0, 1fr) "feed side" auto "bells bells" auto / minmax(0, 1fr) minmax(15rem, 21rem);
 }
-.tv[data-phase="explorando"] :is(#qr, #join-url, #join-help) { display: none; }
-/* Fixed room for 3 lines: otherwise the plan jumps in size each time someone does something. */
-.narration { grid-area: narration; min-block-size: 6.2rem; }
-.narration li { color: var(--muted); font-size: 1.1rem; }
-.narration li:first-child { color: var(--enamel); font-size: 2.2rem; line-height: 1.15; font-weight: 600; text-wrap: balance; }
-.map-box { grid-area: map; position: relative; min-block-size: 16rem; }
+.tv[data-phase="explorando"] :is(#qr, #join-help, #start) { display: none; }
+.side { display: grid; align-content: start; justify-items: stretch; gap: 0.8rem; padding: 1rem; border-radius: 3px; background: rgb(17 28 24 / 0.88); }
+.side > .small { justify-self: start; }
+.side #status:empty { display: none; }
+.tv[data-phase="explorando"] .side { grid-area: side; min-block-size: 0; overflow-y: auto; }
+.tv[data-phase="explorando"] h1 { font-size: 1.5rem; }
+
+/* Text straight on the 3D scene: the shadow keeps it readable over lamps. */
+:is(.narration, .feed) { text-shadow: 0 1px 3px #000, 0 0 12px #000; }
+/* Fixed room for 2 lines: otherwise the house jumps each time the narrator speaks. */
+.narration { grid-area: narration; min-block-size: 5rem; }
+.narration p { font-size: 2.1rem; line-height: 1.15; font-weight: 600; text-wrap: balance; max-inline-size: 34ch; }
+.map-box { grid-area: map; position: relative; min-block-size: 0; }
 /* Absolute: the canvas must follow its cell, never push it (resize loop). */
 .map-box canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
-.side { grid-area: side; min-block-size: 0; }
-.tv[data-phase="explorando"] .side { overflow-y: auto; }
-.side p { margin: 0.3rem 0; }
+.feed { grid-area: feed; min-block-size: 5.6rem; }
+.feed li { font-size: 1.05rem; line-height: 1.35; color: var(--muted); }
+.feed li:first-child { color: var(--enamel); }
+
+/* What the monster sees. */
+.eyes { margin: 0; }
+.eyes-area { aspect-ratio: 16 / 9; outline: 3px solid var(--oxblood); }
+.eyes figcaption { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding-block-start: 0.5rem; }
+/* The 3D view sits behind the page, so the frame must be a hole in the panel: the panel drops its
+   background and the frame's huge shadow paints it back everywhere else. */
+.side:has(.eyes:not([hidden])) { background: none; isolation: isolate; }
+.side:has(.eyes:not([hidden])) .eyes { z-index: -1; }
+.eyes-area { box-shadow: 0 0 0 100vmax rgb(17 28 24 / 0.88); }
+
+.tools { border: 1px solid var(--brass); border-radius: 3px; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
 
 .bells { grid-area: bells; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; border-block-start: 0.35rem solid #4a3020; }
-.bells li { display: grid; justify-items: center; align-content: start; gap: 0.2rem; text-align: center; }
-.bells svg { inline-size: 3rem; block-size: 3.4rem; fill: var(--brass); transform-origin: 50% 0; }
+.bells li { display: grid; justify-items: center; align-content: start; gap: 0.1rem; text-align: center; }
+.bells svg { inline-size: 2.2rem; block-size: 2.5rem; fill: var(--brass); transform-origin: 50% 0; }
 .bells .unexplored svg { fill: #57503a; }
 .bells .unexplored .plate { background: var(--baize); color: var(--muted); }
 /* The house called from this room: color says it even with motion turned off. */
@@ -50,7 +90,7 @@ html { font-size: clamp(1rem, 0.6rem + 0.7vw, 2rem); }
 
 /* Narrow window (TV page opened on a laptop half-screen): stack and let it scroll. */
 @media (max-width: 50rem) {
-  .tv[data-phase="espera"] .side { display: block; }
-  .tv[data-phase="explorando"] { block-size: auto; grid-template: "narration" auto "map" 50vh "side" auto "bells" auto / minmax(0, 1fr); }
+  .tv[data-phase="espera"] { grid-template-columns: minmax(0, 1fr); }
+  .tv[data-phase="explorando"] { block-size: auto; grid-template: "narration" auto "map" 45vh "feed" auto "side" auto "bells" auto / minmax(0, 1fr); }
   .bells { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

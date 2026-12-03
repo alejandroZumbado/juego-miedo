@@ -40,6 +40,7 @@ function mute(room: Room): Room {
 }
 
 const tv = await new Client(URL).create("mansion", { role: "tv" });
+tv.onMessage("locucion", () => {});
 const mapReady = new Promise<any>((resolve) => tv.onMessage("mapa", resolve));
 tv.send("listo");
 const map = await mapReady;

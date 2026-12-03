@@ -26,19 +26,6 @@ const RATE_PER_SECOND = 1 / 40;
 // Scare point stays this far from the walls so the sound doesn't come from "inside" them.
 const WALL_MARGIN = 0.5;
 
-/** Narrator line per scare. Public on purpose: everyone sees on the TV who is in which room anyway. */
-const NARRATION: Record<ScareType, (room: string) => string> = {
-  golpe: (room) => `Algo golpea las paredes de ${room}.`,
-  susurro: (room) => `Un susurro recorre ${room}.`,
-  portazo: (room) => `Una puerta se cierra de golpe cerca de ${room}.`,
-  apagon: (room) => `Las luces de ${room} se apagan un instante.`,
-  pasos: (room) => `Se oyen pasos en ${room}… y no son de nadie.`,
-};
-
-export function narrationFor(event: ScareEvent, roomName: string): string {
-  return NARRATION[event.tipo](roomName);
-}
-
 /**
  * Decides WHEN and WHERE the house scares, server-side (decided 2026-12-02): every phone in
  * the room gets the same scare at the same point, and sanity can hook in here later.

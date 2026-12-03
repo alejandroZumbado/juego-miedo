@@ -9,22 +9,43 @@
   <link rel="stylesheet" href="/src/styles/tv.css" />
 </head>
 <body>
+  <!-- The 3D house fills the page behind the panels (src/tv/stage.ts). The player list is its text alternative. -->
+  <div id="stage" class="stage" role="img" aria-label="La mansión vista desde arriba, con la posición de cada jugador"></div>
   <!-- data-phase (set from the server state) switches lobby/playing layouts in tv.css. -->
   <main class="tv" id="tv" data-phase="espera">
-    <section class="narration" aria-label="Narración" aria-live="polite"><ol id="log"></ol></section>
-    <!-- Live plan: rooms, walls and a dot per player. The player list is its text alternative. -->
-    <section class="map-box"><canvas id="map" role="img" aria-label="Plano de la mansión con la posición de cada jugador"></canvas></section>
+    <section class="narration" aria-label="Narrador">
+      <p id="spoken" aria-live="polite"></p>
+    </section>
+    <!-- Marks where the house goes. The canvas is the flat plan, only used if the browser has no 3D. -->
+    <section class="map-box" id="house-area"><canvas id="map" role="img" aria-label="Plano de la mansión con la posición de cada jugador" hidden></canvas></section>
+    <section class="feed" aria-label="Lo que va pasando"><ol id="log"></ol></section>
     <aside class="side">
       <canvas id="qr" role="img" aria-label="Código QR para entrar"></canvas>
       <h1 id="scenario">Conectando…</h1>
       <p id="status" class="error" role="status"></p>
       <p id="join-help">Escaneen el código con el celular, o abran <span id="join-url"></span></p>
-      <p>Código de sala <strong id="code" class="code"></strong></p>
+      <dl class="facts">
+        <div class="playing-only"><dt>En la mansión</dt><dd id="clock">0:00</dd></div>
+        <div class="playing-only"><dt>Cuartos vistos</dt><dd id="explored"></dd></div>
+        <div><dt>Código de sala</dt><dd id="code" class="code"></dd></div>
+      </dl>
       <div>
         <p id="nobody" class="muted">Todavía no llega nadie.</p>
         <ul id="players" class="players" aria-label="Jugadores"></ul>
       </div>
       <button id="start" disabled>Empezar la partida</button>
+      <figure id="eyes" class="eyes" hidden>
+        <!-- Transparent: the 3D view shows through it. -->
+        <div id="eyes-area" class="eyes-area"></div>
+        <figcaption><span id="eyes-place"></span> <button id="eyes-big" type="button" class="small" aria-pressed="false">Ver en grande</button></figcaption>
+      </figure>
+      <button id="voice" type="button" class="small" aria-pressed="true">Voz del narrador</button>
+      <fieldset id="tools" class="tools" hidden>
+        <legend>Monstruo</legend>
+        <button type="button" class="small" data-order="ia">Soltarlo solo</button>
+        <button type="button" class="small" data-order="traidor">Dárselo a un jugador</button>
+        <button type="button" class="small" data-order="fuera">Sacarlo</button>
+      </fieldset>
     </aside>
     <ul id="bells" class="bells" aria-label="Campanas de los cuartos"></ul>
   </main>

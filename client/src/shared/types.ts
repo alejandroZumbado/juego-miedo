@@ -10,6 +10,8 @@ export interface PlayerView {
   z: number;
   facing: number;
   sanity: number;
+  /** What they're visibly doing ("Registra el sofá"); "" = nothing special. */
+  doing: string;
   connected: boolean;
   hasChosen: boolean;
 }
@@ -20,11 +22,23 @@ export interface ZoneView {
   neighbors: string[];
 }
 
+/** Where the monster is. Who steers it is never sent. */
+export interface MonsterView {
+  active: boolean;
+  x: number;
+  z: number;
+  facing: number;
+  zone: string;
+}
+
 export interface MansionView {
   scenarioName: string;
   phase: Phase;
   round: number;
   secondsLeft: number;
+  /** Seconds since the game started. */
+  elapsed: number;
+  monster: MonsterView;
   players: Record<string, PlayerView>;
   zones: Record<string, ZoneView>;
   log: string[];
@@ -35,6 +49,8 @@ export interface PrivateUpdate {
   inventario: string[];
   /** Furniture being searched right now (shown as progress in the 3D view, plan step 6). */
   registrando?: string;
+  /** True if this phone steers the monster. */
+  monstruo?: boolean;
   aviso?: string;
 }
 

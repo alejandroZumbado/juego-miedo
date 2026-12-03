@@ -6,8 +6,8 @@ const SNAP_DISTANCE = 3;
 const PADDING_PX = 24;
 // Dots must stay visible from the sofa even if the real 0.3 m radius maps to a few pixels.
 const MIN_DOT_PX = 8;
-// Distinct, dark-background-friendly hues; picked by sessionId so a player keeps their color.
-const PALETTE = ["#e07a5f", "#81b29a", "#f2cc8f", "#6d9dc5", "#c77dff", "#ff8fab", "#90be6d", "#f9844a", "#4cc9f0", "#e9c46a"];
+// Distinct, dark-background-friendly hues; picked by arrival order (see colorFor).
+const PALETTE = ["#e07a5f", "#81b29a", "#f2cc8f", "#6d9dc5", "#c77dff", "#ff8fab", "#90be6d", "#f1f1f1", "#4cc9f0", "#ffe600"];
 const COLORS = {
   background: "#111c18",
   explored: "#2b443b",
@@ -156,9 +156,10 @@ function bounds(map: MapPayload): RectView {
   return { x, z, ancho: Math.max(...xs) - x, fondo: Math.max(...zs) - z };
 }
 
-/** Stable color per player: same sessionId → same color for the whole game (also after reconnects). */
+/** Stable color per player: same sessionId → same color, also after reconnects. */
 export function colorFor(sessionId: string): string {
-  let hash = 0;
-  for (const ch of sessionId) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
-  return PALETTE[Math.abs(hash) % PALETTE.length];
+  // By arrival order, not a hash of the id: two players with the same color can't be told apart.
+  if (!arrival.has(sessionId)) arrival.set(sessionId, arrival.size);
+  return PALETTE[arrival.get(sessionId)! % PALETTE.length];
 }
+const arrival = new Map<string, number>();

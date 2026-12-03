@@ -1,11 +1,12 @@
 import * as THREE from "three";
-import { Mansion } from "./mansion.ts";
+import { Mansion, WALL_HEIGHT } from "./mansion.ts";
+import { FirstPersonView, MonsterActor } from "./monster.ts";
 import { Avatars } from "./avatars.ts";
 import { Lamps } from "./lamps.ts";
 import { ScareFx } from "./scareFx.ts";
 import { LivingProps } from "./props.ts";
 import type { Quality } from "./quality.ts";
-import type { MapPayload, PlayerView, ScareEvent } from "../shared/types.ts";
+import type { MansionView, MapPayload, ScareEvent } from "../shared/types.ts";
 
 // Camera above and slightly behind: pure 90° top-down hides wall height and looks flat.
 const CAMERA_OFFSET = new THREE.Vector3(0, 9, 3.5);
@@ -34,7 +35,11 @@ export class World3D {
   private lamps: Lamps | null = null;
   private props: LivingProps | null = null;
   private avatars: Avatars | null = null;
-  private lastPlayers: Record<string, PlayerView> | null = null;
+  private readonly monster: MonsterActor;
+  private readonly monsterEyes = new FirstPersonView();
+  /** True while this phone steers the monster: the view moves into its head. */
+  private asMonster = false;
+  private lastView: MansionView | null = null;
   private cameraOffset = CAMERA_OFFSET.clone();
   private readonly scareFx = new ScareFx();
   // Kept to dim on a blackout. Not to zero: a fully black screen reads as a bug, not a scare.
@@ -55,6 +60,7 @@ export class World3D {
     this.renderer.toneMappingExposure = 1.6;
     container.append(this.renderer.domElement);
     this.addLights();
+    this.monster = new MonsterActor(this.scene);
     this.resize(container);
     new ResizeObserver(() => this.resize(container)).observe(container);
   }
@@ -70,13 +76,26 @@ export class World3D {
     this.props = new LivingProps(this.scene, map);
     this.avatars = new Avatars(this.scene, map.jugadorRadio, this.mySessionId, this.quality);
     // State may have arrived before the plan and won't change again in the lobby: use the last one.
-    if (this.lastPlayers) this.avatars.sync(this.lastPlayers);
+    if (this.lastView) this.syncView(this.lastView);
     await this.mansion.loadFurniture();
   }
 
-  syncPlayers(players: Record<string, PlayerView>): void {
-    this.lastPlayers = players;
-    this.avatars?.sync(players);
+  syncView(view: MansionView): void {
+    this.lastView = view;
+    const myZone = view.players[this.mySessionId]?.zone;
+    this.avatars?.sync(view.players, this.asMonster ? view.monster.zone : myZone);
+    // From inside its head the body would cover the camera.
+    this.monster.sync(view.monster, !this.asMonster && view.monster.zone === myZone);
+  }
+
+  setAsMonster(on: boolean): void {
+    if (this.asMonster === on) return;
+    this.asMonster = on;
+    if (this.lastView) this.syncView(this.lastView);
+  }
+
+  setMonsterFacing(facing: number): void {
+    this.monster.setFacingNow(facing);
   }
 
   setOwnFacing(facing: number): void {
@@ -97,6 +116,11 @@ export class World3D {
     this.props?.gust(event.x, event.z);
   }
 
+  /** Where you are looking from (your avatar, or the monster while you steer it): ears go here. */
+  viewerPosition(): THREE.Vector3 | null {
+    return this.asMonster ? this.monster.root.position : this.ownPosition();
+  }
+
   /** Rendered (interpolated) position of your avatar, or null before it exists. */
   ownPosition(): THREE.Vector3 | null {
     return this.avatars?.own()?.root.position ?? null;
@@ -110,12 +134,14 @@ export class World3D {
       onFrame(dt);
       const light = this.scareFx.level(this.clock.elapsedTime);
       this.avatars?.update(dt, this.clock.elapsedTime, light);
-      const me = this.ownPosition();
+      this.monster.update(dt, this.clock.elapsedTime);
+      const me = this.viewerPosition();
       this.lamps?.update(dt, this.clock.elapsedTime, me, light);
       this.props?.update(dt, this.clock.elapsedTime);
       const ambient = BLACKOUT_FLOOR + (1 - BLACKOUT_FLOOR) * light;
       this.hemi.intensity = HEMI_INTENSITY * ambient;
       this.moon.intensity = MOON_INTENSITY * ambient;
+      if (this.asMonster) return this.renderAsMonster();
       if (me) {
         this.mansion?.updateCutaway(me.z, dt);
         this.camera.position.copy(me).add(this.cameraOffset);
@@ -123,6 +149,15 @@ export class World3D {
       }
       this.renderer.render(this.scene, this.camera);
     });
+  }
+
+  private renderAsMonster(): void {
+    this.mansion?.setWallHeight(WALL_HEIGHT);
+    this.monsterEyes.setAspect(this.camera.aspect);
+    this.monsterEyes.follow(this.monster.root, this.monster.distanceWalked);
+    const restore = this.monsterEyes.applySight({ scene: this.scene, hemi: this.hemi, moon: this.moon });
+    this.renderer.render(this.scene, this.monsterEyes.camera);
+    restore();
   }
 
   /** Stops rendering and frees the GPU context (leaving a game, so a rejoin doesn't stack canvases). */

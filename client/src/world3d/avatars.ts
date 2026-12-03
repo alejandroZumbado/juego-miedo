@@ -16,11 +16,12 @@ class Avatar {
   private targetFacing = 0;
   private readonly light: THREE.SpotLight | null = null;
 
-  constructor(scene: THREE.Scene, radius: number, own: boolean, quality: Quality) {
+  constructor(scene: THREE.Scene, radius: number, own: boolean, quality: Quality, color?: string) {
+    this.root.userData.shared = true;
     const body = new THREE.Mesh(
       new THREE.CapsuleGeometry(radius, 1.0, 4, 12),
       // Placeholder bodies until there are character models; yours slightly warmer to find it fast.
-      new THREE.MeshStandardMaterial({ color: own ? 0x8a7f70 : 0x6b7380, roughness: 0.8 }),
+      new THREE.MeshStandardMaterial({ color: color ?? (own ? 0x8a7f70 : 0x6b7380), roughness: 0.8 }),
     );
     body.position.y = 0.8;
     body.castShadow = true;
@@ -84,6 +85,13 @@ function shortestAngle(a: number, b: number): number {
   return Math.atan2(Math.sin(b - a), Math.cos(b - a));
 }
 
+/** Extras for a screen that shows the whole house (the TV) instead of one player's room. */
+export interface SpectatorLook {
+  colorOf(sessionId: string): string;
+  /** Name tag, light… attached to the avatar. */
+  decorate(sessionId: string, player: PlayerView): THREE.Object3D;
+}
+
 /**
  * Keeps one avatar per player in sync with the public state. Players in other rooms
  * are hidden: each phone only sees its own room (design rule; the TV sees everyone).
@@ -96,20 +104,22 @@ export class Avatars {
     private readonly radius: number,
     private readonly mySessionId: string,
     private readonly quality: Quality,
+    private readonly spectator?: SpectatorLook,
   ) {}
 
-  sync(players: Record<string, PlayerView>): void {
-    const me = players[this.mySessionId];
+  /** @param viewerZone room being looked at; by default, your own. Ignored by spectators (they see everyone). */
+  sync(players: Record<string, PlayerView>, viewerZone = players[this.mySessionId]?.zone): void {
     for (const [id, p] of Object.entries(players)) {
       let avatar = this.bySession.get(id);
       if (!avatar) {
-        avatar = new Avatar(this.scene, this.radius, id === this.mySessionId, this.quality);
+        avatar = new Avatar(this.scene, this.radius, id === this.mySessionId, this.quality, this.spectator?.colorOf(id));
+        if (this.spectator) avatar.root.add(this.spectator.decorate(id, p));
         this.bySession.set(id, avatar);
       }
       // Own facing is driven locally (see setFacingNow); only take the server's for others.
       const facing = id === this.mySessionId ? avatar.root.rotation.y : p.facing;
       avatar.setTarget(p.x, p.z, facing);
-      avatar.root.visible = id === this.mySessionId || (p.connected && p.zone === me?.zone);
+      avatar.root.visible = id === this.mySessionId || (p.connected && (!!this.spectator || p.zone === viewerZone));
     }
     for (const [id, avatar] of this.bySession) {
       if (players[id]) continue;

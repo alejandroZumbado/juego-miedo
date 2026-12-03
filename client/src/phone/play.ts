@@ -13,6 +13,8 @@ import { ScareSounds } from "../audio/scareSounds.ts";
 import type { AmbienceType, MansionView, MapPayload, PrivateUpdate, ScareEvent, ScareType } from "../shared/types.ts";
 
 const PHONE_VOLUME = 0.9;
+// Turning speed (rad/s) at full stick while steering the monster in first person.
+const MONSTER_TURN = 2.2;
 // Vibration per scare (ms on/off). Android only: iOS Safari has no Vibration API.
 const VIBRATION: Record<ScareType, number[]> = {
   golpe: [60, 200, 60, 140, 90],
@@ -34,6 +36,10 @@ export class PhonePlay {
   private view: MansionView | null = null;
   private facing = 0;
   private mouseAim = false;
+  /** This phone steers the monster: first-person view, stick = walk and turn. */
+  private asMonster = false;
+  /** Null until the monster's state arrives: the private notice gets here first. */
+  private monsterFacing: number | null = null;
   // Search in progress: started locally when the server confirms it (privado.registrando).
   private searchStartedAt: number | null = null;
   private readonly searchButton = byId<HTMLButtonElement>("search");
@@ -53,7 +59,7 @@ export class PhonePlay {
     // Registered BEFORE the phone sends "listo" (main.ts), or the plan could be dropped.
     listenFloorPlan(room, (map) => this.onMap(map));
     room.onMessage("susto", (event: ScareEvent) => this.onScare(event));
-    this.searchButton.addEventListener("click", () => room.send("buscar"));
+    this.searchButton.addEventListener("click", () => room.send(this.asMonster ? "soltarMonstruo" : "buscar"));
     this.bindMouseAim();
     this.world.start((dt) => this.frame(dt));
   }
@@ -63,13 +69,24 @@ export class PhonePlay {
     const me = view.players[this.room.sessionId];
     if (!this.view && me) this.facing = me.facing;
     this.view = view;
-    this.world.syncPlayers(view.players);
+    this.world.syncView(view);
   }
 
   setPrivate(payload: PrivateUpdate): void {
+    this.setAsMonster(payload.monstruo ?? false);
     if (!payload.registrando) this.searchStartedAt = null;
     // Keep the original start on repeated updates of the same search (e.g. a reload re-sends it).
     else if (this.searchStartedAt === null) this.searchStartedAt = performance.now();
+  }
+
+  private setAsMonster(on: boolean): void {
+    if (this.asMonster === on) return;
+    this.asMonster = on;
+    this.monsterFacing = null;
+    byId("game").classList.toggle("as-monster", on);
+    this.world.setAsMonster(on);
+    // The stick now means something else: make sure the next reading is sent.
+    this.sender.reset();
   }
 
   /** After a reconnect the server dropped our stick input; resend it even if unchanged. */
@@ -109,22 +126,42 @@ export class PhonePlay {
   }
 
   private frame(dt: number): void {
+    if (this.asMonster) this.steerMonster(dt);
+    else this.walk(dt);
+    this.updateSearchUi();
+    this.updateAudio();
+    this.stats?.tick(dt, this.world.renderer);
+  }
+
+  /** First person: up/down walks where it looks, left/right turns. */
+  private steerMonster(dt: number): void {
+    const monster = this.view?.monster;
+    if (!monster?.active) return;
+    const dir = this.input.direction();
+    this.monsterFacing = (this.monsterFacing ?? monster.facing) - dir.x * MONSTER_TURN * dt;
+    const forward = -dir.y;
+    this.world.setMonsterFacing(this.monsterFacing);
+    this.sender.update(dt, {
+      dx: Math.sin(this.monsterFacing) * forward,
+      dz: Math.cos(this.monsterFacing) * forward,
+      facing: this.monsterFacing,
+    });
+  }
+
+  private walk(dt: number): void {
     const dir = this.input.direction();
     const moving = dir.lengthSq() > 0.0001;
     // Touch: the flashlight follows the walking direction. Mouse: it follows the pointer.
     if (moving && !this.mouseAim) this.facing = Math.atan2(dir.x, dir.y);
     this.world.setOwnFacing(this.facing);
     this.sender.update(dt, { dx: dir.x, dz: dir.y, facing: this.facing });
-    this.updateSearchUi();
-    this.updateAudio();
-    this.stats?.tick(dt, this.world.renderer);
   }
 
   /** Ears follow your rendered avatar; the bed follows the room the SERVER says you're in. */
   private updateAudio(): void {
-    const pos = this.world.ownPosition();
+    const pos = this.world.viewerPosition();
     if (pos) this.audio.setListener(pos.x, pos.z);
-    const zone = this.view?.players[this.room.sessionId]?.zone;
+    const zone = this.asMonster ? this.view?.monster.zone : this.view?.players[this.room.sessionId]?.zone;
     const ambience = zone ? this.ambienceByZone.get(zone) : undefined;
     if (ambience) this.ambience.set(ambience);
   }
@@ -138,6 +175,12 @@ export class PhonePlay {
   }
 
   private updateSearchUi(): void {
+    if (this.asMonster) {
+      this.searchButton.hidden = false;
+      this.searchProgress.hidden = true;
+      if (this.searchButton.textContent !== "Dejar el monstruo") this.searchButton.textContent = "Dejar el monstruo";
+      return;
+    }
     const me = this.view?.players[this.room.sessionId];
     const searching = this.searchStartedAt !== null && this.map !== null;
     this.searchProgress.hidden = !searching;

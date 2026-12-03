@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MODELS_URL, MaterialCache } from "./materials.ts";
 import type { MapPayload, RectView } from "../shared/types.ts";
 
-const WALL_HEIGHT = 2.8;
+export const WALL_HEIGHT = 2.8;
 // Walls south of the player drop to this height so they never hide the player from the
 // top-down camera (standard "cutaway" for interiors seen from above).
 const CUTAWAY_HEIGHT = 0.4;
@@ -40,6 +40,7 @@ export class Mansion {
     for (const zone of map.zonas) this.addFloor(zone.rect, this.materials.get(zone.piso ?? DEFAULT_FLOOR));
     for (const rug of map.alfombras) this.addRug(rug.rect, this.materials.get(rug.textura));
     for (const rect of map.paredes) this.addWall(rect);
+    this.addCeiling();
   }
 
   /**
@@ -86,6 +87,25 @@ export class Mansion {
     }
   }
 
+  /** Same height for every wall: full for first-person views, low for the TV's dollhouse view. */
+  setWallHeight(height: number): void {
+    for (const { mesh } of this.walls) {
+      mesh.scale.y = height / WALL_HEIGHT;
+      mesh.position.y = height / 2;
+    }
+  }
+
+  /** Faces down only: first-person views get a ceiling, cameras above the house see through it. */
+  private addCeiling(): void {
+    const material = new THREE.MeshStandardMaterial({ color: 0x2a2019, roughness: 1 });
+    for (const { rect: r } of this.map.zonas) {
+      const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(r.ancho, r.fondo), material);
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.set(r.x + r.ancho / 2, WALL_HEIGHT, r.z + r.fondo / 2);
+      this.scene.add(ceiling);
+    }
+  }
+
   private addFloor(r: RectView, material: THREE.Material): void {
     const geometry = new THREE.PlaneGeometry(r.ancho, r.fondo);
     scaleUVs(geometry, r.ancho / FLOOR_TILE, r.fondo / FLOOR_TILE);
@@ -113,6 +133,8 @@ export class Mansion {
     const mesh = new THREE.Mesh(geometry, this.wallFaceMaterials(r));
     mesh.position.set(r.x + r.ancho / 2, WALL_HEIGHT / 2, r.z + r.fondo / 2);
     mesh.castShadow = mesh.receiveShadow = true;
+    // Walls belong to two rooms: the TV must not hide them with either (tv/stage.ts).
+    mesh.userData.shared = true;
     this.scene.add(mesh);
     this.walls.push({ mesh, horizontal: r.ancho > r.fondo, centerZ: r.z + r.fondo / 2 });
   }
