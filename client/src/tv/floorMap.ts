@@ -14,6 +14,7 @@ const COLORS = {
   unexplored: "#17251f",
   furniture: "#46655a",
   wall: "#c9a252",
+  lockedDoor: "#8f2d2d",
   label: "#efe6d0",
   unexploredLabel: "#7d9186",
   offline: "#7d9186",
@@ -98,6 +99,10 @@ export class FloorMap {
     this.drawRooms(map);
     ctx.fillStyle = COLORS.wall;
     for (const w of map.paredes) ctx.fillRect(w.x, w.z, w.ancho, w.fondo);
+    ctx.fillStyle = COLORS.lockedDoor;
+    for (const { id, hoja } of map.puertas) {
+      if (hoja && this.view?.lockedDoors.includes(id)) ctx.fillRect(hoja.x, hoja.z, hoja.ancho, hoja.fondo);
+    }
     this.drawPlayers(map, scale);
   }
 

@@ -1,5 +1,5 @@
 import { Room, matchMaker, type Client } from "colyseus";
-import { MansionState, MonsterState, PlayerState, ZoneState } from "../state.ts";
+import { MansionState, MonsterState, PlayerState, RitualState, ZoneState } from "../state.ts";
 import { loadScenario, spawnPoint, zoneAt, type Scenario } from "../game/scenario.ts";
 import { HiddenState } from "../game/hiddenState.ts";
 import { generateRoomCode } from "../game/roomCode.ts";
@@ -7,11 +7,15 @@ import { buildColliders, parseMove, stepPosition, type MoveIntent } from "../gam
 import type { Rect } from "../game/scenarioGeometry.ts";
 import { buildMapPayload, type MapPayload } from "../game/mapPayload.ts";
 import { buildSearchSpots, nearestSpot, SearchTracker, type SearchSpot } from "../game/search.ts";
+import { buildLockedDoors, nearestLockedDoor, type LockedDoor } from "../game/doors.ts";
+import { canReach, parseGive } from "../game/give.ts";
+import { Candle, type CandleHit } from "../game/candle.ts";
 import { ScareDirector, type ScareEvent } from "../game/scares.ts";
 import { Monster, MONSTER_ORDERS, type MonsterOrder, type Prey } from "../game/monster.ts";
 import { Narrator } from "../game/narrator.ts";
+import { Ritual, type RitualEvent } from "../game/ritual.ts";
+import { loadStory, MAX_PLAYERS, StoryProgress, type Story, type StoryWorld } from "../game/story.ts";
 
-const MAX_PLAYERS = 10;
 const MAX_LOG_LINES = 30;
 const MAX_NAME_LENGTH = 16;
 const CODE_ATTEMPTS = 10;
@@ -24,11 +28,14 @@ type Role = "tv" | "player";
 
 /** Private payload sent only to one phone. */
 export interface PrivateUpdate {
-  inventario: readonly string[];
+  /** `texto`: what the item says when read (diary, letter). */
+  inventario: readonly { nombre: string; texto?: string }[];
   // Furniture being searched right now, so a reloaded phone can keep showing it.
   registrando?: string;
   /** True only for whoever steers the monster: that phone switches to its first-person view. */
   monstruo?: boolean;
+  /** Ritual symbols only this phone has. */
+  simbolos: readonly string[];
   aviso?: string;
 }
 
@@ -45,15 +52,25 @@ export class MansionRoom extends Room<{ state: MansionState }> {
 
   private scenario!: Scenario;
   private hidden!: HiddenState;
+  /** Shared with the monster: during a game change it in place, never replace it. */
   private colliders!: Rect[];
+  private lockedDoors!: LockedDoor[];
   private spots!: SearchSpot[];
   private map!: MapPayload;
   private searches!: SearchTracker;
   // Created when the TV starts the game, so the "first scare" delay counts from the real start.
   private scares: ScareDirector | null = null;
   private monster!: Monster;
+  private story!: Story;
+  private progress!: StoryProgress;
+  private candle!: Candle;
+  private ritual!: Ritual;
+  private readonly storyWorld: StoryWorld = {
+    visited: (zoneId) => this.state.zones.get(zoneId)?.explored ?? false,
+    carried: (zoneId) => this.carriedItems(zoneId),
+    ritualComplete: () => this.ritual.complete,
+  };
   private readonly narrator = new Narrator();
-  private elapsed = 0;
   // Latest stick input per player. Server-only: intent is not state anyone else needs.
   private readonly intents = new Map<string, MoveIntent>();
   private tvSessionId: string | null = null;
@@ -61,24 +78,31 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   async onCreate(): Promise<void> {
     this.roomId = await this.uniqueRoomCode();
     this.scenario = loadScenario();
-    this.colliders = buildColliders(this.scenario);
+    this.story = loadStory(this.scenario);
     this.spots = buildSearchSpots(this.scenario);
-    this.map = buildMapPayload(this.scenario);
     this.searches = new SearchTracker(this.clock);
-    this.hidden = new HiddenState(this.scenario);
     this.setState(this.buildInitialState());
-    this.monster = new Monster(this.state.monster, this.scenario, this.colliders);
+    this.prepareGame();
+    this.map = buildMapPayload(this.scenario, this.lockedDoors);
 
     this.onMessage("empezar", (client) => this.handleStart(client));
+    this.onMessage("otraVez", (client) => this.handlePlayAgain(client));
     this.onMessage("mover", (client, message: unknown) => this.handleMove(client, message));
     this.onMessage("buscar", (client) => this.handleSearch(client));
+    this.onMessage("abrir", (client) => this.handleOpenDoor(client));
+    this.onMessage("dar", (client, message: unknown) => this.handleGive(client, message));
+    this.onMessage("simbolo", (client, symbol: unknown) => {
+      if (this.state.phase === "explorando") this.onRitual(this.ritual.touch(client.sessionId, symbol));
+    });
     this.onMessage("monstruo", (client, order: unknown) => this.handleMonsterOrder(client, order));
     this.onMessage("soltarMonstruo", (client) => this.releaseMonster(client.sessionId));
     // "listo" = the client's handlers exist (first join, reload or reconnect). Sending
     // earlier could arrive before them and be dropped. TV and phones both get the map.
     this.onMessage("listo", (client) => {
       client.send("mapa", this.map);
-      if (this.state.players.has(client.sessionId)) this.sendPrivate(client);
+      if (!this.state.players.has(client.sessionId)) return;
+      this.sendPrivate(client);
+      if (this.state.phase === "explorando") client.send("objetivo", this.progress.objective);
     });
     this.setSimulationInterval((deltaMs) => this.simulate(deltaMs / 1000), SIMULATION_MS);
   }
@@ -175,6 +199,60 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.state.phase = "explorando";
     this.scares = new ScareDirector(this.scenario.zonas);
     this.announce(this.narrator.line("inicio"));
+    this.sendObjective();
+  }
+
+  /** Back to the lobby with the same people and code: nobody has to scan anything again. */
+  private handlePlayAgain(client: Client): void {
+    if (client.sessionId !== this.tvSessionId || (this.state.phase !== "perdida" && this.state.phase !== "ganada")) return;
+    this.prepareGame();
+    this.narrate("La casa vuelve a cerrar sus puertas.");
+    this.sendPrivateToAll();
+  }
+
+  /** Everything that changes during a game, as new. Used for the first game and for each rematch. */
+  private prepareGame(): void {
+    this.progress = new StoryProgress(this.story);
+    this.candle = new Candle(this.story.vela);
+    this.ritual = new Ritual(this.state.ritual, this.story.ritual);
+    this.hidden = new HiddenState(this.scenario);
+    this.lockedDoors = buildLockedDoors(this.scenario, this.story.cerraduras);
+    this.colliders = [...buildColliders(this.scenario), ...this.lockedDoors.map((d) => d.hoja)];
+    Object.assign(this.state.monster, { active: false, x: 0, z: 0, facing: 0, zone: "" });
+    this.monster = new Monster(this.state.monster, this.scenario, this.colliders);
+    this.scares = null;
+    this.intents.clear();
+
+    this.state.phase = "espera";
+    this.state.candle = this.candle.height;
+    this.state.candleFast = false;
+    this.state.lockedDoors.clear();
+    this.state.lockedDoors.push(...this.lockedDoors.map((d) => d.id));
+    for (const [id, zone] of this.state.zones) zone.explored = id === this.scenario.inicio;
+    [...this.state.players].forEach(([id, player], i) => {
+      this.hidden.addPlayer(id);
+      const spawn = spawnPoint(this.scenario, i);
+      this.placePlayer(player, spawn.x, spawn.z);
+      player.facing = 0;
+    });
+  }
+
+  /** Everyone stops where they are until the TV starts over. */
+  private endGame(result: "ganada" | "perdida"): void {
+    this.state.phase = result;
+    this.state.candleFast = false;
+    this.intents.clear();
+    if (this.monster.controller) this.releaseMonster(this.monster.controller);
+    for (const [id, player] of this.state.players) {
+      player.doing = "";
+      this.searches.cancel(id);
+    }
+    if (result === "ganada") this.monster.leave();
+    // Fresh and idle: takes the symbols off every phone.
+    this.ritual = new Ritual(this.state.ritual, this.story.ritual);
+    this.sendPrivateToAll();
+    this.sendObjective("");
+    this.announce(this.story[result === "ganada" ? "victoria" : "derrota"]);
   }
 
   /** Stores the latest stick input; it's applied on the next simulation tick, not here. */
@@ -201,7 +279,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   private handleSearch(client: Client): void {
     const player = this.state.players.get(client.sessionId);
     if (!player) return;
-    if (this.state.phase !== "explorando") return this.sendPrivate(client, "La partida aún no empieza.");
+    if (this.state.phase !== "explorando") return this.sendPrivate(client, "Ahora no se puede registrar.");
     if (this.monster.controller === client.sessionId) return; // The monster has no pockets.
     const spot = nearestSpot(this.spots, player.zone, player.x, player.z);
     if (!spot) return this.sendPrivate(client, "No hay nada que registrar cerca.");
@@ -221,7 +299,42 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     const item = this.hidden.searchFurniture(sessionId, spot.id);
     const client = this.clients.getById(sessionId);
     // Cancelled on drop, so the client should be here; if not, the item is still in the inventory.
-    if (client) this.sendPrivate(client, item ? `En ${spot.nombre} encuentras: ${item}` : `${capitalize(spot.nombre)}: nada.`);
+    if (!client) return;
+    if (!item) return this.sendPrivate(client, `${capitalize(spot.nombre)}: nada.`);
+    const readable = this.story.textos[item] ? ". Léelo en tu inventario." : "";
+    this.sendPrivate(client, `En ${spot.nombre} encuentras: ${item}${readable}`);
+  }
+
+  /** Opens the locked door in reach if this player carries its key. Opening is public: everyone hears it. */
+  private handleOpenDoor(client: Client): void {
+    const player = this.state.players.get(client.sessionId);
+    if (!player || this.state.phase !== "explorando" || this.monster.controller === client.sessionId) return;
+    const door = nearestLockedDoor(this.lockedDoors, player.zone, player.x, player.z);
+    if (!door) return this.sendPrivate(client, "No hay ninguna puerta cerrada cerca.");
+    if (!this.hidden.inventoryOf(client.sessionId).includes(door.llave)) {
+      return this.sendPrivate(client, "Está cerrada con llave, y tú no la tienes.");
+    }
+    this.lockedDoors.splice(this.lockedDoors.indexOf(door), 1);
+    this.colliders.splice(this.colliders.indexOf(door.hoja), 1);
+    this.state.lockedDoors.splice(this.state.lockedDoors.indexOf(door.id), 1);
+    this.monster.houseChanged();
+    const beyond = door.entre.find((id) => id !== player.zone) ?? player.zone;
+    this.announce(this.narrator.line("abrePuerta", { nombre: player.name, cuarto: this.zoneName(beyond) }));
+  }
+
+  /** Hands an item to someone close. The TV shows that something changed hands, never what. */
+  private handleGive(client: Client, message: unknown): void {
+    const request = parseGive(message);
+    const giver = this.state.players.get(client.sessionId);
+    if (!request || !giver || request.a === client.sessionId) return;
+    if (this.state.phase !== "explorando" || this.monster.controller === client.sessionId) return;
+    // Whoever steers the monster CAN receive: refusing would tell the giver who the traitor is.
+    const receiver = this.state.players.get(request.a);
+    if (!receiver?.connected || !canReach(giver, receiver)) return this.sendPrivate(client, "Ya no está a tu alcance.");
+    if (!this.hidden.giveItem(client.sessionId, request.a, request.objeto)) return this.sendPrivate(client, "Ya no tienes ese objeto.");
+    this.narrate(`${giver.name} le entrega algo a ${receiver.name}.`);
+    this.sendPrivate(client, `Le das a ${receiver.name}: ${request.objeto}`);
+    this.notifyPrivate(request.a, `${giver.name} te da: ${request.objeto}`);
   }
 
   /** Fixed-rate tick: applies every intent with collision. Nobody moves in the lobby. */
@@ -235,10 +348,13 @@ export class MansionRoom extends Room<{ state: MansionState }> {
       const entered = this.placePlayer(player, next.x, next.z);
       if (entered) this.narrateRoomEntry(player, entered === "nuevo");
     }
-    this.elapsed += dt;
-    this.state.elapsed = Math.floor(this.elapsed);
     this.runScares(dt);
     this.runMonster(dt);
+    this.runStory(dt);
+    if (this.progress.finished) return this.endGame("ganada");
+    this.runRitual(dt);
+    this.runCandle(dt);
+    if (this.candle.height === 0) return this.endGame("perdida");
     if (this.narrator.tick(dt)) this.fillSilence();
   }
 
@@ -257,6 +373,62 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     const alone = here.length > 1 ? here.filter((p) => here.every((o) => o === p || o.zone !== p.zone)) : [];
     const pick = alone[Math.floor(Math.random() * alone.length)];
     this.announce(pick ? this.narrator.line("solo", { nombre: pick.name, cuarto: this.zoneName(pick.zone) }) : this.narrator.line("silencio"));
+  }
+
+  // ---------- story ----------
+
+  /** Checked every tick (cheap) so no way of getting an item or entering a room can be missed. */
+  private runStory(dt: number): void {
+    const completed = this.progress.advance(this.storyWorld);
+    if (completed.length > 0) this.sendObjective();
+    for (const { monstruo } of completed) {
+      // Already inside (TV tools): a new order would restart it and take it away from its traitor.
+      if (monstruo && !(monstruo !== "fuera" && this.state.monster.active)) this.orderMonster(monstruo);
+    }
+    const hint = this.progress.tickHints(dt);
+    if (hint) this.announce(hint);
+  }
+
+  private runRitual(dt: number): void {
+    if (!this.progress.needsRitual) return;
+    const here = [...this.state.players].filter(([, p]) => p.connected);
+    const together = here.length > 0 && here.every(([, p]) => p.zone === this.story.ritual.cuarto);
+    this.onRitual(this.ritual.tick(dt, together ? here.map(([id]) => id) : null));
+  }
+
+  private onRitual(event: RitualEvent | null): void {
+    if (!event) return;
+    if (event === "empieza") this.announce(this.narrator.line("ritualEmpieza"));
+    if (event === "ronda") this.announce(this.narrator.line("ritualRonda"));
+    if (event === "falla") this.announce(this.hurtCandle("ritual", this.narrator.line("ritualFalla")));
+    // Every event deals new symbols (or takes them away).
+    this.sendPrivateToAll();
+  }
+
+  private runCandle(dt: number): void {
+    const monsterInside = this.state.monster.active;
+    const warning = this.candle.tick(dt, monsterInside);
+    this.state.candle = this.candle.height;
+    this.state.candleFast = this.candle.isFast(monsterInside);
+    if (warning) this.announce(this.narrator.line(warning));
+  }
+
+  /** Adds what it did to the candle, if anything: the table has to learn what makes it burn. */
+  private hurtCandle(cause: CandleHit, line: string): string {
+    return this.candle.hit(cause) ? `${line} ${this.narrator.line("velaPierde")}` : line;
+  }
+
+  /** Phones only: the TV would give away that someone just found something. */
+  private sendObjective(text = this.progress.objective): void {
+    for (const client of this.clients) {
+      if (this.state.players.has(client.sessionId)) client.send("objetivo", text);
+    }
+  }
+
+  private carriedItems(zoneId?: string): ReadonlySet<string> {
+    // In a given room they must really be there: an offline phone can't take part.
+    const holders = [...this.state.players].filter(([, p]) => zoneId === undefined || (p.connected && p.zone === zoneId));
+    return new Set(holders.flatMap(([id]) => this.hidden.inventoryOf(id)));
   }
 
   // ---------- monster ----------
@@ -280,7 +452,10 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     } else {
       const traitor = order === "traidor" ? this.pickTraitor() : null;
       this.monster.appear(traitor, [...this.state.players.values()]);
-      if (!wasInside) this.announce(this.narrator.line("monstruoLlega"));
+      if (!wasInside) {
+        const faster = this.candle.isFast(true) ? ` ${this.narrator.line("velaCorre")}` : "";
+        this.announce(this.narrator.line("monstruoLlega") + faster);
+      }
       if (traitor) this.becomeMonster(traitor);
     }
     if (before && before !== this.monster.controller) this.notifyPrivate(before, "El monstruo ya no te obedece.");
@@ -317,7 +492,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     }
     if (!reached) return;
     // Only a scare for now: losing sanity here is still an open decision (INIT, section 7).
-    this.announce(this.narrator.line("monstruoAlcanza", { nombre: this.state.players.get(reached.id)?.name }));
+    this.announce(this.hurtCandle("monstruo", this.narrator.line("monstruoAlcanza", { nombre: this.state.players.get(reached.id)?.name })));
     this.sendScare(reached.zone, { tipo: "apagon", x: this.state.monster.x, z: this.state.monster.z });
   }
 
@@ -329,7 +504,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     const scare = this.scares.tick(dt, occupied);
     if (!scare) return;
     this.sendScare(scare.zone.id, scare.event);
-    this.announce(this.narrator.line(scare.event.tipo, { cuarto: this.zoneName(scare.zone.id) }));
+    this.announce(this.hurtCandle(scare.event.tipo, this.narrator.line(scare.event.tipo, { cuarto: this.zoneName(scare.zone.id) })));
   }
 
   /** Scare for the phones in that room. The TV only learns WHICH room: its bell moves. */
@@ -342,20 +517,18 @@ export class MansionRoom extends Room<{ state: MansionState }> {
 
   // ---------- helpers ----------
 
+  /** Only what stays the same between rematches; prepareGame fills in the rest. */
   private buildInitialState(): MansionState {
     const state = new MansionState();
-    state.scenarioName = this.scenario.nombre;
-    state.phase = "espera";
+    state.scenarioName = this.story.nombre;
     // Schema numbers start undefined, not 0: `round += 1` would give NaN later.
     state.round = 0;
     state.secondsLeft = 0;
-    state.elapsed = 0;
     state.monster = new MonsterState();
-    Object.assign(state.monster, { active: false, x: 0, z: 0, facing: 0, zone: "" });
+    state.ritual = new RitualState();
     for (const def of this.scenario.zonas) {
       const zone = new ZoneState();
       zone.name = def.nombre;
-      zone.explored = def.id === this.scenario.inicio;
       zone.neighbors.push(...def.vecinas);
       state.zones.set(def.id, zone);
     }
@@ -403,6 +576,12 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     return zone.articulo ? `${zone.articulo} ${zone.nombre.toLowerCase()}` : zone.nombre;
   }
 
+  private sendPrivateToAll(): void {
+    for (const client of this.clients) {
+      if (this.state.players.has(client.sessionId)) this.sendPrivate(client);
+    }
+  }
+
   private notifyPrivate(sessionId: string, aviso: string): void {
     const client = this.clients.getById(sessionId);
     if (client) this.sendPrivate(client, aviso);
@@ -410,8 +589,9 @@ export class MansionRoom extends Room<{ state: MansionState }> {
 
   private sendPrivate(client: Client, aviso?: string): void {
     const payload: PrivateUpdate = {
-      inventario: this.hidden.inventoryOf(client.sessionId),
+      inventario: this.hidden.inventoryOf(client.sessionId).map((nombre) => ({ nombre, texto: this.story.textos[nombre] })),
       registrando: this.searches.spotOf(client.sessionId)?.nombre,
+      simbolos: this.ritual.symbolsOf(client.sessionId),
       monstruo: this.monster.controller === client.sessionId,
       aviso,
     };

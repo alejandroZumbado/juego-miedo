@@ -66,6 +66,7 @@ async function start(): Promise<void> {
     // The TV sits untouched for long stretches; without this it dims/sleeps mid-game.
     void keepScreenOn();
     byId("start").onclick = () => room.send("empezar");
+    byId("again").onclick = () => room.send("otraVez");
     setUpTools(byId("tools"), (order) => room.send("monstruo", order));
     await showJoinInfo(room.roomId);
     room.onStateChange((state) => render(state.toJSON() as MansionView));
@@ -125,6 +126,7 @@ byId("eyes-big").addEventListener("click", (event) => {
 // the text lists are rebuilt only when their text actually changes.
 let lastPlayersKey = "";
 let lastLogKey = "";
+let lastRitualKey = "";
 
 function render(view: MansionView): void {
   house.setView(view);
@@ -132,6 +134,8 @@ function render(view: MansionView): void {
   byId("tv").dataset.phase = view.phase;
   bells.sync(view.zones);
   renderFacts(view);
+  renderCandle(view);
+  renderRitual(view);
   renderMonster(view);
 
   const players = Object.entries(view.players);
@@ -152,13 +156,39 @@ function render(view: MansionView): void {
 
 function renderFacts(view: MansionView): void {
   const zones = Object.values(view.zones);
-  setText("clock", `${Math.floor(view.elapsed / 60)}:${String(view.elapsed % 60).padStart(2, "0")}`);
   setText("explored", `${zones.filter((z) => z.explored).length} de ${zones.length}`);
 }
 
+function renderCandle(view: MansionView): void {
+  const candle = byId("candle");
+  candle.classList.toggle("fast", view.candleFast);
+  const height = String(view.candle);
+  if (candle.getAttribute("aria-valuenow") === height) return;
+  candle.setAttribute("aria-valuenow", height);
+  candle.style.setProperty("--level", String(view.candle / 100));
+  candle.classList.toggle("out", view.candle === 0);
+}
+
+/** Rebuilt on each symbol: that restarts the bar that shows its time running out. */
+function renderRitual({ ritual }: MansionView): void {
+  const key = [...ritual.order, ritual.done].join();
+  if (key === lastRitualKey) return;
+  lastRitualKey = key;
+  const list = byId("ritual");
+  list.hidden = !ritual.active;
+  list.style.setProperty("--seconds", `${ritual.seconds}s`);
+  list.replaceChildren(
+    ...ritual.order.map((symbol, i) => {
+      const item = el("li", symbol, i < ritual.done ? "done" : "");
+      if (i === ritual.done) item.setAttribute("aria-current", "step");
+      return item;
+    }),
+  );
+}
+
 function renderMonster(view: MansionView): void {
-  // Without 3D there are no "eyes" to show.
-  byId("eyes").hidden = !stage || !view.monster.active;
+  // Without 3D there are no "eyes" to show; once it ends, the panel is for playing again.
+  byId("eyes").hidden = !stage || !view.monster.active || view.phase !== "explorando";
   const zone = view.zones[view.monster.zone];
   setText("eyes-place", zone?.explored ? `Algo camina: ${zone.name}` : "Algo camina donde nadie ha entrado");
 }

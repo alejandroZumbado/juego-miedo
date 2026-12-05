@@ -29,6 +29,7 @@
         <h2 id="zone" class="plate"></h2>
         <div id="sanity" class="sanity"></div>
         <p id="phase" class="phase"></p>
+        <p id="objective" class="objective" role="status"></p>
         <p id="conn" class="error" role="alert"></p>
         <p id="loading" class="muted" role="status" hidden>Cargando la mansión…</p>
       </header>
@@ -40,6 +41,10 @@
         <p class="muted">Solo tú lo ves.</p>
         <ul id="inventory"></ul>
       </details>
+      <section id="ritual" class="ritual" aria-labelledby="ritual-help" hidden>
+        <p id="ritual-help">Toca cada símbolo cuando la TV lo marque</p>
+        <div id="symbols" class="symbols"></div>
+      </section>
       <!-- Joystick: also works with WASD/arrows on a computer (world3d/input.ts). -->
       <div id="stick" class="stick" role="img" aria-label="Joystick de movimiento"><div id="knob" class="knob"></div></div>
       <div class="hud-action">

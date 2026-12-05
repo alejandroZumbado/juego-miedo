@@ -116,6 +116,7 @@ export class TvStage {
 
   setView(view: MansionView): void {
     this.view = view;
+    this.mansion?.setLockedDoors(view.lockedDoors);
     this.avatars?.sync(view.players);
     this.monster.sync(view.monster, true);
     this.map?.zonas.forEach((zone, i) => {
@@ -208,6 +209,7 @@ export class TvStage {
     this.avatars?.update(dt, time);
     this.monster.update(dt, time);
     this.trail.update(this.monster.root, this.view?.monster.active ?? false);
+    this.mansion?.updateDoors(dt);
     this.props?.update(dt, time);
     this.lamps?.update(dt, time, this.focus);
     this.updateFocus(dt);

@@ -10,7 +10,7 @@
 Algo atado a un medallón vive en el sótano. Los jugadores deben hacer un ritual de destierro en el
 ático antes de que la vela se consuma. Es la primera aparición del **enemigo común** (meta-trama).
 
-**Duración:** 30 min (vela = temporizador público en la TV). Mínimo 3 jugadores. Enseña jugando, sin manual.
+**Duración:** 30 min o menos: la vela se consume en la TV, **sin números** (decidido 2026-12-03), y arde más rápido por el monstruo y algunos sustos. Mínimo 3 jugadores. Enseña jugando, sin manual.
 
 **Cadena de objetivos** (el objetivo actual se ve SIEMPRE en el celular, como propone `VALIDACION.md` §3):
 

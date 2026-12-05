@@ -1,7 +1,7 @@
 // Plain-JSON mirrors of the server's PUBLIC schema (state.toJSON()).
 // Keep in sync with server/src/state.ts.
 
-export type Phase = "espera" | "explorando";
+export type Phase = "espera" | "explorando" | "perdida" | "ganada";
 
 export interface PlayerView {
   name: string;
@@ -31,26 +31,43 @@ export interface MonsterView {
   zone: string;
 }
 
+/** The ritual: symbols in the order to touch them; the first `done` already were. */
+export interface RitualView {
+  active: boolean;
+  order: string[];
+  done: number;
+  round: number;
+  /** Time to touch the current one. */
+  seconds: number;
+}
+
 export interface MansionView {
   scenarioName: string;
   phase: Phase;
   round: number;
   secondsLeft: number;
-  /** Seconds since the game started. */
-  elapsed: number;
+  /** Height left of the candle, 0–100. The only clock there is. */
+  candle: number;
+  candleFast: boolean;
   monster: MonsterView;
+  ritual: RitualView;
   players: Record<string, PlayerView>;
   zones: Record<string, ZoneView>;
   log: string[];
+  /** Ids (see MapPayload.puertas) of doors still closed with a key. */
+  lockedDoors: string[];
 }
 
 /** Mirror of server PrivateUpdate: only ever sent to its owner. */
 export interface PrivateUpdate {
-  inventario: string[];
+  /** `texto`: what the item says when read (diary, letter). */
+  inventario: { nombre: string; texto?: string }[];
   /** Furniture being searched right now (shown as progress in the 3D view, plan step 6). */
   registrando?: string;
   /** True if this phone steers the monster. */
   monstruo?: boolean;
+  /** Ritual symbols only this phone has; empty outside the ritual. */
+  simbolos: string[];
   aviso?: string;
 }
 
@@ -79,9 +96,12 @@ export interface MapPayload {
   jugadorRadio: number;
   alcanceRegistro: number;
   segundosRegistro: number;
+  alcancePuerta: number;
+  alcanceDar: number;
   /** `piso`/`pared`: texture ids, absent = house default. `ambiente`: room sound bed. */
   zonas: { id: string; nombre: string; rect: RectView; piso?: string; pared?: string; ambiente: AmbienceType }[];
-  puertas: { entre: string[]; x: number; z: number; eje: "x" | "z" }[];
+  /** `hoja`: only doors with a lock have one. */
+  puertas: { id: string; entre: string[]; x: number; z: number; eje: "x" | "z"; hoja?: RectView }[];
   paredes: RectView[];
   muebles: { id: string; nombre: string; zona: string; archivo: string; x: number; z: number; giro: number; rect: RectView }[];
   /** Scenery only (not searchable). World coords; `y` = base height; `giro` in degrees. */

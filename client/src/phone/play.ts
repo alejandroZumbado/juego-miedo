@@ -4,12 +4,13 @@ import { listenFloorPlan } from "../shared/floorPlan.ts";
 import { World3D } from "../world3d/world.ts";
 import { Input } from "../world3d/input.ts";
 import { MoveSender } from "../world3d/moveSender.ts";
-import { nearestFurniture } from "../world3d/nearby.ts";
+import { lockedDoorNearby, nearestFurniture, playersInReach } from "../world3d/nearby.ts";
 import { pickQuality } from "../world3d/quality.ts";
 import { Stats } from "../world3d/stats.ts";
 import { AudioEngine } from "../audio/engine.ts";
 import { Ambience } from "../audio/ambience.ts";
 import { ScareSounds } from "../audio/scareSounds.ts";
+import type { Receiver } from "./inventory.ts";
 import type { AmbienceType, MansionView, MapPayload, PrivateUpdate, ScareEvent, ScareType } from "../shared/types.ts";
 
 const PHONE_VOLUME = 0.9;
@@ -42,6 +43,8 @@ export class PhonePlay {
   private monsterFacing: number | null = null;
   // Search in progress: started locally when the server confirms it (privado.registrando).
   private searchStartedAt: number | null = null;
+  /** What the action button does right now. */
+  private action: "buscar" | "abrir" | "soltarMonstruo" = "buscar";
   private readonly searchButton = byId<HTMLButtonElement>("search");
   private readonly searchProgress = byId<HTMLProgressElement>("search-progress");
   private readonly stats: Stats | null;
@@ -59,7 +62,7 @@ export class PhonePlay {
     // Registered BEFORE the phone sends "listo" (main.ts), or the plan could be dropped.
     listenFloorPlan(room, (map) => this.onMap(map));
     room.onMessage("susto", (event: ScareEvent) => this.onScare(event));
-    this.searchButton.addEventListener("click", () => room.send(this.asMonster ? "soltarMonstruo" : "buscar"));
+    this.searchButton.addEventListener("click", () => room.send(this.action));
     this.bindMouseAim();
     this.world.start((dt) => this.frame(dt));
   }
@@ -77,6 +80,13 @@ export class PhonePlay {
     if (!payload.registrando) this.searchStartedAt = null;
     // Keep the original start on repeated updates of the same search (e.g. a reload re-sends it).
     else if (this.searchStartedAt === null) this.searchStartedAt = performance.now();
+  }
+
+  /** Players close enough to hand something to; nobody in the lobby (the server would refuse). */
+  receivers(): Receiver[] {
+    if (!this.map || this.view?.phase !== "explorando") return [];
+    const { players } = this.view;
+    return playersInReach(this.map, players, this.room.sessionId).map((id) => ({ id, name: players[id].name }));
   }
 
   private setAsMonster(on: boolean): void {
@@ -174,12 +184,16 @@ export class PhonePlay {
     return new Stats(el, qualityName);
   }
 
+  private showAction(action: typeof this.action, label: string): void {
+    this.action = action;
+    this.searchButton.hidden = false;
+    if (this.searchButton.textContent !== label) this.searchButton.textContent = label;
+  }
+
   private updateSearchUi(): void {
     if (this.asMonster) {
-      this.searchButton.hidden = false;
       this.searchProgress.hidden = true;
-      if (this.searchButton.textContent !== "Dejar el monstruo") this.searchButton.textContent = "Dejar el monstruo";
-      return;
+      return this.showAction("soltarMonstruo", "Dejar el monstruo");
     }
     const me = this.view?.players[this.room.sessionId];
     const searching = this.searchStartedAt !== null && this.map !== null;
@@ -189,13 +203,12 @@ export class PhonePlay {
       this.searchProgress.value = Math.min(1, elapsed / this.map!.segundosRegistro);
     }
     // Uses the SERVER position (not the interpolated one): the server is who accepts or refuses.
-    const near =
-      this.map && me && this.view?.phase === "explorando" && !searching ? nearestFurniture(this.map, me.zone, me.x, me.z) : null;
-    this.searchButton.hidden = !near;
-    if (near) {
-      const label = `Registrar ${near.nombre}`;
-      if (this.searchButton.textContent !== label) this.searchButton.textContent = label;
-    }
+    this.searchButton.hidden = true;
+    if (!this.map || !me || this.view?.phase !== "explorando" || searching) return;
+    // Door first: you must be almost touching it, so that's what you came for.
+    if (lockedDoorNearby(this.map, this.view.lockedDoors, me.zone, me.x, me.z)) return this.showAction("abrir", "Abrir la puerta");
+    const near = nearestFurniture(this.map, me.zone, me.x, me.z);
+    if (near) this.showAction("buscar", `Registrar ${near.nombre}`);
   }
 
   private bindMouseAim(): void {

@@ -19,6 +19,7 @@ const LINES = {
   ],
   solo: ["{nombre} está a solas en {cuarto}. O eso cree.", "Nadie acompaña a {nombre} en {cuarto}."],
   descubre: ["{nombre} abre {cuarto}. Huele a encierro."],
+  abrePuerta: ["{nombre} gira la llave. La puerta de {cuarto} cede.", "{nombre} abre {cuarto}. Alguien la había cerrado por algo."],
   monstruoLlega: ["Algo acaba de despertar en la mansión.", "Hay un par de pies de más en esta casa."],
   monstruoCerca: [
     "Algo entra en {cuarto}. No corran. Todavía.",
@@ -27,6 +28,15 @@ const LINES = {
   ],
   monstruoAlcanza: ["Algo helado roza a {nombre}.", "{nombre} siente una mano que no es de nadie."],
   monstruoSeVa: ["La casa vuelve a respirar. Por ahora."],
+  velaCorre: ["La vela arde más deprisa.", "La llama de la vela se estira, inquieta."],
+  velaPierde: ["La vela se encoge de golpe.", "La cera cae a chorros."],
+  velaMitad: ["Queda media vela."],
+  velaPoco: ["La vela ya es más charco que cera. Dense prisa."],
+  velaCasi: ["La llama tiembla. Le queda un suspiro."],
+  ritualEmpieza: ["El círculo está completo. Toquen los símbolos en este orden, y que nadie salga."],
+  ritualRonda: ["La casa se queja. Sigan.", "Algo araña el suelo desde abajo. Otra vez."],
+  // Never says who: suspicion is part of the game.
+  ritualFalla: ["El círculo se rompe. Empiecen otra vez.", "Alguien falló. La casa no dirá quién."],
   golpe: ["Algo golpea las paredes de {cuarto}.", "Tres golpes en {cuarto}. Desde dentro del muro."],
   susurro: ["Un susurro recorre {cuarto}.", "Alguien dice un nombre en {cuarto}."],
   portazo: ["Una puerta se cierra de golpe cerca de {cuarto}."],

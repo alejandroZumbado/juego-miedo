@@ -1,10 +1,12 @@
 import type { Room } from "@colyseus/sdk";
 import { createGameClient, errorMessage } from "../shared/net.ts";
-import { byId, el } from "../shared/dom.ts";
+import { byId } from "../shared/dom.ts";
 import { SavedSession } from "../shared/session.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
 import { phaseLabel } from "../shared/phase.ts";
 import { setSanity } from "../shared/sanity.ts";
+import { InventoryPanel } from "./inventory.ts";
+import { RitualPanel } from "./ritual.ts";
 import { PhonePlay } from "./play.ts";
 import type { MansionView, PrivateUpdate } from "../shared/types.ts";
 
@@ -60,15 +62,24 @@ function startGame(room: Room): void {
   play?.dispose();
   const current = new PhonePlay(room);
   play = current;
+  const ritual = new RitualPanel((symbol) => room.send("simbolo", symbol));
+  const inventory = new InventoryPanel((objeto, a) => room.send("dar", { objeto, a }));
   room.onStateChange((state) => {
     const view = state.toJSON() as MansionView;
     current.setView(view);
     renderPublic(room, view);
+    inventory.setReceivers(current.receivers());
+    ritual.setView(view);
   });
   room.onMessage("privado", (payload: PrivateUpdate) => {
     current.setPrivate(payload);
-    renderPrivate(payload);
+    inventory.setItems(payload.inventario);
+    ritual.setSymbols(payload.simbolos);
+    showNotice(payload.aviso ?? "");
   });
+  // A new seat may be in another game: don't keep showing the old one's objective.
+  setText("objective", "");
+  room.onMessage("objetivo", (text: string) => setText("objective", text));
 
   room.onDrop(() => (connection.textContent = "Conexión perdida. Reconectando…"));
   room.onReconnect(() => {
@@ -113,15 +124,6 @@ function showNotice(text: string): void {
 function setText(id: string, text: string): void {
   const node = byId(id);
   if (node.textContent !== text) node.textContent = text;
-}
-
-function renderPrivate(payload: PrivateUpdate): void {
-  showNotice(payload.aviso ?? "");
-  // Count on the closed panel: you notice a new item without opening it.
-  setText("inventory-title", payload.inventario.length ? `Inventario (${payload.inventario.length})` : "Inventario");
-  byId("inventory").replaceChildren(
-    ...(payload.inventario.length ? payload.inventario.map((item) => el("li", item)) : [el("li", "Vacío. Registra los muebles.", "muted")]),
-  );
 }
 
 void tryResume();

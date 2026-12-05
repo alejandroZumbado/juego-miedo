@@ -1,0 +1,50 @@
+{
+  "nombre": "La última vela",
+  "textos": {
+    "Diario rasgado": "«Lo até al medallón y lo encerré abajo. La llave la guardo donde escribo. Para echarlo hacen falta sal, fuego y la última vela de la casa, en lo más alto.»",
+    "Carta sellada": "«Si lees esto, la vela del vestíbulo sigue encendida y yo no volví. No dejes que se apague.»"
+  },
+  "vela": { "minutos": 30, "ritmoConMonstruo": 1.5, "pierde": { "monstruo": 30, "portazo": 10, "apagon": 10, "ritual": 20 } },
+  "derrota": "La vela se apaga. Lo que estaba atado abajo ya no lo está. Esta noche, la casa gana.",
+  "victoria": "El último símbolo arde y la casa suelta el aire. Lo de abajo vuelve a dormir. Salgan, antes de que sueñe con ustedes.",
+  "ritual": {
+    "cuarto": "atico",
+    "rondas": 3,
+    "segundos": 6,
+    "simbolos": ["Luna", "Ojo", "Llave", "Mano", "Cuervo", "Espejo", "Araña", "Corona", "Reloj", "Hueso", "Rosa", "Pozo"]
+  },
+  "cerraduras": [{ "entre": ["cocina", "sotano"], "llave": "Llave oxidada" }],
+  "pasos": [
+    {
+      "objetivo": "Busca algo que explique qué pasó",
+      "cumple": { "objetos": ["Diario rasgado"] },
+      "pistas": ["La dueña lo anotaba todo. Busquen donde se guardan los libros."]
+    },
+    {
+      "objetivo": "Encuentra la llave del sótano",
+      "cumple": { "objetos": ["Llave oxidada"] },
+      "pistas": ["Quien tenga el diario, que lo lea en voz alta.", "Una llave se guarda cerca de donde uno escribe."]
+    },
+    {
+      "objetivo": "Abre el sótano",
+      "cumple": { "cuarto": "sotano" },
+      "pistas": ["Al sótano se baja desde la cocina. Que vaya quien tenga la llave."]
+    },
+    {
+      "objetivo": "Recupera el medallón",
+      "cumple": { "objetos": ["Medallón frío"] },
+      "monstruo": "ia",
+      "pistas": ["Lo que buscan está abajo, y está frío."]
+    },
+    {
+      "objetivo": "Reúnan sal, fósforos y la vela en el ático",
+      "cumple": { "cuarto": "atico", "objetos": ["Sal", "Fósforos", "Vela gastada"] },
+      "pistas": ["Sal y fuego: eso es cosa de cocina.", "La vela esperaba en el vestíbulo, desde el principio."]
+    },
+    {
+      "objetivo": "Hagan el ritual: todos al ático",
+      "cumple": { "ritual": true },
+      "pistas": ["El ritual no empieza si falta alguien en el ático.", "Cada quien guarda un símbolo. Díganlos en voz alta."]
+    }
+  ]
+}

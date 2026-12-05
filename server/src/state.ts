@@ -35,8 +35,9 @@ export type ZoneState = SchemaType<typeof ZoneState>;
  * Game flow (real time since 2026-11-16): "espera" (lobby, nobody moves) → "explorando"
  * (free movement, simulated by the server). Timed votes will add their own phase later
  * (they'll reuse `round`, `secondsLeft` and `hasChosen`).
+ * "perdida" = the candle went out, "ganada" = story completed; from both the TV can take everyone back to "espera".
  */
-export type Phase = "espera" | "explorando";
+export type Phase = "espera" | "explorando" | "perdida" | "ganada";
 
 /**
  * Public position of the monster: the TV shows where it walks and phones in its room see it.
@@ -51,17 +52,34 @@ export const MonsterState = schema({
 }, "MonsterState");
 export type MonsterState = SchemaType<typeof MonsterState>;
 
+/** The group ritual, as drawn by the TV. Who holds which symbol is secret (game/ritual.ts). */
+export const RitualState = schema({
+  active: t.boolean(),
+  // Symbols in the order they must be touched; the first `done` already were.
+  order: t.array("string"),
+  done: t.uint8(),
+  round: t.uint8(),
+  // Time for the current symbol, so the TV can draw it running out.
+  seconds: t.uint8(),
+}, "RitualState");
+export type RitualState = SchemaType<typeof RitualState>;
+
 export const MansionState = schema({
   scenarioName: t.string(),
   phase: t.string(),
   round: t.uint16(),
   secondsLeft: t.uint8(),
-  // Seconds since the game started (the TV's clock).
-  elapsed: t.uint16(),
+  // Height left, 0–100. Never the seconds: the candle is the only clock, and its speed is secret.
+  candle: t.uint8(),
+  // Burning faster than normal right now (the TV stretches the flame).
+  candleFast: t.boolean(),
   monster: t.ref(MonsterState),
+  ritual: t.ref(RitualState),
   players: t.map(PlayerState),
   zones: t.map(ZoneState),
   // Narration feed for the TV: describes WHAT people do, never the outcome.
   log: t.array("string"),
+  // Ids of doors still closed with a key (which key opens them is secret).
+  lockedDoors: t.array("string"),
 }, "MansionState");
 export type MansionState = SchemaType<typeof MansionState>;

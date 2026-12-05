@@ -14,10 +14,13 @@
   <!-- data-phase (set from the server state) switches lobby/playing layouts in tv.css. -->
   <main class="tv" id="tv" data-phase="espera">
     <section class="narration" aria-label="Narrador">
+      <!-- The game's only clock: no numbers on purpose (see server/src/game/candle.ts). -->
+      <div id="candle" class="candle" role="meter" aria-label="Vela" aria-valuemin="0" aria-valuemax="100"><div class="candle-body"></div></div>
       <p id="spoken" aria-live="polite"></p>
     </section>
     <!-- Marks where the house goes. The canvas is the flat plan, only used if the browser has no 3D. -->
-    <section class="map-box" id="house-area"><canvas id="map" role="img" aria-label="Plano de la mansión con la posición de cada jugador" hidden></canvas></section>
+    <section class="map-box" id="house-area"><canvas id="map" role="img" aria-label="Plano de la mansión con la posición de cada jugador" hidden></canvas>
+      <ol id="ritual" class="ritual" aria-label="Orden del ritual" hidden></ol></section>
     <section class="feed" aria-label="Lo que va pasando"><ol id="log"></ol></section>
     <aside class="side">
       <canvas id="qr" role="img" aria-label="Código QR para entrar"></canvas>
@@ -25,7 +28,6 @@
       <p id="status" class="error" role="status"></p>
       <p id="join-help">Escaneen el código con el celular, o abran <span id="join-url"></span></p>
       <dl class="facts">
-        <div class="playing-only"><dt>En la mansión</dt><dd id="clock">0:00</dd></div>
         <div class="playing-only"><dt>Cuartos vistos</dt><dd id="explored"></dd></div>
         <div><dt>Código de sala</dt><dd id="code" class="code"></dd></div>
       </dl>
@@ -34,6 +36,7 @@
         <ul id="players" class="players" aria-label="Jugadores"></ul>
       </div>
       <button id="start" disabled>Empezar la partida</button>
+      <button id="again" type="button">Jugar otra vez</button>
       <figure id="eyes" class="eyes" hidden>
         <!-- Transparent: the 3D view shows through it. -->
         <div id="eyes-area" class="eyes-area"></div>

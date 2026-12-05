@@ -23,7 +23,7 @@ export function buildSearchSpots(scenario: Scenario): SearchSpot[] {
 }
 
 /** Distance from a point to the closest edge of a rect (0 if inside). */
-function distanceToRect(x: number, z: number, r: Rect): number {
+export function distanceToRect(x: number, z: number, r: Rect): number {
   const dx = Math.max(r.x - x, 0, x - (r.x + r.ancho));
   const dz = Math.max(r.z - z, 0, z - (r.z + r.fondo));
   return Math.hypot(dx, dz);

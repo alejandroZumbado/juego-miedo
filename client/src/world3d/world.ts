@@ -83,6 +83,7 @@ export class World3D {
   syncView(view: MansionView): void {
     this.lastView = view;
     const myZone = view.players[this.mySessionId]?.zone;
+    this.mansion?.setLockedDoors(view.lockedDoors);
     this.avatars?.sync(view.players, this.asMonster ? view.monster.zone : myZone);
     // From inside its head the body would cover the camera.
     this.monster.sync(view.monster, !this.asMonster && view.monster.zone === myZone);
@@ -135,6 +136,7 @@ export class World3D {
       const light = this.scareFx.level(this.clock.elapsedTime);
       this.avatars?.update(dt, this.clock.elapsedTime, light);
       this.monster.update(dt, this.clock.elapsedTime);
+      this.mansion?.updateDoors(dt);
       const me = this.viewerPosition();
       this.lamps?.update(dt, this.clock.elapsedTime, me, light);
       this.props?.update(dt, this.clock.elapsedTime);

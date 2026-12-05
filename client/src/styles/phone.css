@@ -37,9 +37,10 @@
 /* Text straight on the 3D scene: the shadow keeps it readable over the flashlight cone. */
 .hud-top p { margin: 0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 .hud-top p:empty { display: none; }
+.hud-top .objective { font-size: 1.15rem; line-height: 1.2; font-weight: 600; text-wrap: balance; }
 
 /* Seeing through the monster: the player's own sanity and pockets don't apply. */
-.as-monster :is(.hud-top .sanity, .hud-top h2, .hud-inv) { display: none; }
+.as-monster :is(.hud-top .sanity, .hud-top h2, .objective, .hud-inv) { display: none; }
 
 .toast {
   position: absolute; left: 50%; translate: -50% 0; bottom: calc(var(--edge-bottom) + 9rem);
@@ -48,13 +49,26 @@
 }
 .toast:empty { display: none; }
 
+/* Above the joystick and the notices: both thumbs still reach it. */
+.ritual {
+  position: absolute; left: 50%; translate: -50% 0; bottom: calc(var(--edge-bottom) + 13rem); inline-size: min(88vw, 24rem);
+  display: grid; gap: 0.6rem; text-align: center;
+}
+.ritual p { margin: 0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+.symbols { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+.symbols button { flex: 1 1 40%; font-size: 1.7rem; background: var(--enamel); }
+.symbols button:disabled { background: var(--baize); }
+
 .hud-inv {
   position: absolute; top: var(--edge-top); right: var(--edge-right); max-inline-size: 60vw;
   background: rgb(17 28 24 / 0.9); border-radius: 3px; padding: 0 0.8rem;
 }
 .hud-inv summary { min-block-size: var(--target-size); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .hud-inv p { margin: 0 0 0.4rem; }
-.hud-inv ul { padding-block-end: 0.7rem; font-size: 1.1rem; }
+/* Letters and diaries are long: scroll inside the panel instead of running off a small screen. */
+.hud-inv ul { padding-block-end: 0.7rem; font-size: 1.1rem; max-block-size: 45dvh; overflow-y: auto; }
+
+.give { display: block; margin-block: 0.3rem 0.6rem; padding: 0.4rem 0.8rem; font-size: 1.05rem; }
 
 /* Knob travel = 40px (world3d/input.ts STICK_RADIUS): don't resize one without the other. */
 .stick {

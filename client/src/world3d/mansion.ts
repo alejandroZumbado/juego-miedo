@@ -17,6 +17,11 @@ const DEFAULT_FLOOR = "wood_floor_worn";
 const DEFAULT_WALL = "decrepit_wallpaper";
 // Rugs float this much above the floor so they never z-fight with it.
 const RUG_LIFT = 0.005;
+const DOOR_TEXTURE = "weathered_brown_planks";
+const DOOR_THICKNESS = 0.08;
+const DOOR_OPEN_ANGLE = Math.PI / 2;
+// Slow on purpose: an old, heavy door (radians per second).
+const DOOR_SPEED = 1.1;
 // How far past a wall face we probe to find which room that face looks into.
 const FACE_PROBE = 0.2;
 
@@ -34,12 +39,16 @@ interface WallPiece {
 export class Mansion {
   private readonly walls: WallPiece[] = [];
 
+  /** Doors with a lock, by id. The rest of the doorways are just openings. */
+  private readonly doors = new Map<string, { mesh: THREE.Mesh; open: boolean }>();
+
   private readonly materials = new MaterialCache();
 
   constructor(private readonly scene: THREE.Scene, private readonly map: MapPayload) {
     for (const zone of map.zonas) this.addFloor(zone.rect, this.materials.get(zone.piso ?? DEFAULT_FLOOR));
     for (const rug of map.alfombras) this.addRug(rug.rect, this.materials.get(rug.textura));
     for (const rect of map.paredes) this.addWall(rect);
+    for (const door of map.puertas) if (door.hoja) this.addDoor(door.id, door.hoja);
     this.addCeiling();
   }
 
@@ -84,6 +93,20 @@ export class Mansion {
       const height = THREE.MathUtils.lerp(wall.mesh.scale.y * WALL_HEIGHT, target, blend);
       wall.mesh.scale.y = height / WALL_HEIGHT;
       wall.mesh.position.y = height / 2;
+    }
+  }
+
+  /** Tells which doors are still locked; the others swing open in `updateDoors`. */
+  setLockedDoors(locked: readonly string[]): void {
+    for (const [id, door] of this.doors) door.open = !locked.includes(id);
+  }
+
+  /** Call every frame. */
+  updateDoors(dt: number): void {
+    for (const { mesh, open } of this.doors.values()) {
+      // Also closes: a rematch locks the doors again.
+      const step = (open ? DOOR_SPEED : -DOOR_SPEED) * dt;
+      mesh.rotation.y = Math.min(DOOR_OPEN_ANGLE, Math.max(0, mesh.rotation.y + step));
     }
   }
 
@@ -137,6 +160,21 @@ export class Mansion {
     mesh.userData.shared = true;
     this.scene.add(mesh);
     this.walls.push({ mesh, horizontal: r.ancho > r.fondo, centerZ: r.z + r.fondo / 2 });
+  }
+
+  /** Fills the doorway up to the ceiling (walls have no lintel) and turns around one of its ends. */
+  private addDoor(id: string, r: RectView): void {
+    const horizontal = r.ancho > r.fondo;
+    const geometry = new THREE.BoxGeometry(horizontal ? r.ancho : DOOR_THICKNESS, WALL_HEIGHT, horizontal ? DOOR_THICKNESS : r.fondo);
+    geometry.translate(horizontal ? r.ancho / 2 : 0, 0, horizontal ? 0 : r.fondo / 2);
+    const mesh = new THREE.Mesh(geometry, this.materials.get(DOOR_TEXTURE));
+    mesh.position.set(horizontal ? r.x : r.x + r.ancho / 2, WALL_HEIGHT / 2, horizontal ? r.z + r.fondo / 2 : r.z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.shared = true;
+    this.scene.add(mesh);
+    this.doors.set(id, { mesh, open: false });
+    // Cut away and lowered like the wall it stands in.
+    this.walls.push({ mesh, horizontal, centerZ: r.z + r.fondo / 2 });
   }
 
   /**

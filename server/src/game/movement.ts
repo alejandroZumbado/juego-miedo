@@ -69,6 +69,12 @@ function cutDoors(
   return pieces.filter(([a, b]) => b - a > 1e-6);
 }
 
+/** Box that fills a doorway: the door itself while it's closed. */
+export function doorLeaf(door: DoorDef): Rect {
+  const center = door.eje === "x" ? door.x : door.z;
+  return wallBox(door.eje, door.eje === "x" ? door.z : door.x, center - DOOR_WIDTH / 2, center + DOOR_WIDTH / 2);
+}
+
 function wallBox(eje: "x" | "z", linea: number, desde: number, hasta: number): Rect {
   const half = WALL_THICKNESS / 2;
   return eje === "x"

@@ -37,7 +37,7 @@ export interface MonsterEvents {
  * server like players. WHO steers it stays here, never in the synced state: it would unmask the traitor.
  */
 export class Monster {
-  private readonly nav: NavGrid;
+  private nav!: NavGrid;
   private controllerId: string | null = null;
   private intent: MoveIntent = { dx: 0, dz: 0 };
   private path: Point[] = [];
@@ -51,7 +51,12 @@ export class Monster {
     private readonly colliders: Rect[],
     private readonly rng: () => number = Math.random,
   ) {
-    this.nav = new NavGrid(scenario.zonas.map((z) => z.rect), colliders);
+    this.houseChanged();
+  }
+
+  /** Call after changing the colliders (a door opened): its walkable grid is precomputed. */
+  houseChanged(): void {
+    this.nav = new NavGrid(this.scenario.zonas.map((z) => z.rect), this.colliders);
   }
 
   /** Session steering it right now, or null (AI or not in the house). SECRET. */
@@ -69,7 +74,10 @@ export class Monster {
     this.path = [];
     if (this.state.active) return;
     const distance = (z: ZoneDef) => Math.min(...players.map((p) => Math.hypot(centerOf(z).x - p.x, centerOf(z).z - p.z)));
-    const room = [...this.scenario.zonas].sort((a, b) => distance(b) - distance(a))[0];
+    // Never behind a locked door: it would be trapped there, unable to reach anyone.
+    const reachable = (z: ZoneDef) => players.some((p) => this.nav.findPath(p, centerOf(z)).length > 0);
+    const rooms = [...this.scenario.zonas].sort((a, b) => distance(b) - distance(a));
+    const room = rooms.find(reachable) ?? rooms[0];
     const spot = this.nav.nearestPoint(centerOf(room));
     if (!spot) throw new Error(`El monstruo no cabe en "${room.id}".`);
     this.state.x = spot.x;

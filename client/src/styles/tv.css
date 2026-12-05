@@ -41,25 +41,57 @@ button.small[aria-pressed="true"] { background: var(--brass); color: var(--ink);
 .tv[data-phase="espera"] #start { justify-self: start; font-size: 1.4rem; }
 
 /* ---------- Playing: house in the middle, everything else around it ---------- */
-.tv[data-phase="explorando"] {
+.tv:not([data-phase="espera"]) {
   block-size: 100dvh;
   grid-template: "narration side" auto "map side" minmax(0, 1fr) "feed side" auto "bells bells" auto / minmax(0, 1fr) minmax(15rem, 21rem);
 }
-.tv[data-phase="explorando"] :is(#qr, #join-help, #start) { display: none; }
+.tv:not([data-phase="espera"]) :is(#qr, #join-help, #start) { display: none; }
 .side { display: grid; align-content: start; justify-items: stretch; gap: 0.8rem; padding: 1rem; border-radius: 3px; background: rgb(17 28 24 / 0.88); }
 .side > .small { justify-self: start; }
 .side #status:empty { display: none; }
-.tv[data-phase="explorando"] .side { grid-area: side; min-block-size: 0; overflow-y: auto; }
-.tv[data-phase="explorando"] h1 { font-size: 1.5rem; }
+.tv:not([data-phase="espera"]) .side { grid-area: side; min-block-size: 0; overflow-y: auto; }
+.tv:not([data-phase="espera"]) h1 { font-size: 1.5rem; }
 
 /* Text straight on the 3D scene: the shadow keeps it readable over lamps. */
 :is(.narration, .feed) { text-shadow: 0 1px 3px #000, 0 0 12px #000; }
 /* Fixed room for 2 lines: otherwise the house jumps each time the narrator speaks. */
 .narration { grid-area: narration; min-block-size: 5rem; }
 .narration p { font-size: 2.1rem; line-height: 1.15; font-weight: 600; text-wrap: balance; max-inline-size: 34ch; }
+.narration { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.4rem; }
+.tv:is([data-phase="espera"], [data-phase="explorando"]) #again { display: none; }
+.tv:not([data-phase="explorando"]) .tools { display: none; }
+/* In a full panel, a grid row may shrink a button to its min size and cut its text. */
+#again { min-block-size: max-content; }
+
+/* The wax sinks behind the brass dish instead of being resized: moving is cheap, resizing isn't. */
+.candle { --wax: 7rem; position: relative; inline-size: 4rem; block-size: calc(var(--wax) + 3rem); overflow: clip; border-block-end: 0.45rem solid var(--brass); border-radius: 0 0 0.6rem 0.6rem; }
+.candle-body {
+  position: absolute; inset-inline: 1.1rem; bottom: 0; block-size: var(--wax); border-radius: 0.3rem 0.3rem 0 0;
+  background: linear-gradient(#ffe2a6, var(--enamel) 30%, #cdbf9c); translate: 0 calc((1 - var(--level, 1)) * 100%); transition: translate 1.5s;
+}
+.candle-body::before {
+  content: ""; position: absolute; left: 50%; bottom: calc(100% + 0.1rem); inline-size: 0.8rem; block-size: 1.7rem; margin-inline-start: -0.4rem;
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; background: linear-gradient(#ffb347, #fff3c4);
+  box-shadow: 0 0 1.2rem 0.4rem rgb(255 162 74 / 0.55); transform-origin: 50% 100%; transition: scale 0.6s, opacity 1.5s;
+}
+.candle.fast .candle-body::before { scale: 1.25 1.6; }
+.candle.out .candle-body::before { opacity: 0; }
+
 .map-box { grid-area: map; position: relative; min-block-size: 0; }
 /* Absolute: the canvas must follow its cell, never push it (resize loop). */
 .map-box canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+/* The order of the ritual: read by the whole table at once, so it may cover the house. */
+.ritual { position: absolute; inset-inline: 0; bottom: 1rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; }
+.ritual li { position: relative; overflow: clip; padding: 0.5rem 1.1rem 0.8rem; border-radius: 3px; background: var(--baize); font-size: 2rem; line-height: 1.1; font-weight: 600; }
+.ritual .done { color: var(--muted); text-decoration: line-through; }
+.ritual [aria-current] { background: var(--enamel); color: var(--ink); }
+/* Time left for this symbol. Not decoration, so it also runs with reduced motion. */
+.ritual [aria-current]::after {
+  content: ""; position: absolute; inset-inline: 0; bottom: 0; block-size: 0.4rem; background: var(--oxblood);
+  transform-origin: 0 50%; animation: run-out var(--seconds) linear forwards;
+}
+@keyframes run-out { to { scale: 0 1; } }
+
 .feed { grid-area: feed; min-block-size: 5.6rem; }
 .feed li { font-size: 1.05rem; line-height: 1.35; color: var(--muted); }
 .feed li:first-child { color: var(--enamel); }
@@ -91,6 +123,6 @@ button.small[aria-pressed="true"] { background: var(--brass); color: var(--ink);
 /* Narrow window (TV page opened on a laptop half-screen): stack and let it scroll. */
 @media (max-width: 50rem) {
   .tv[data-phase="espera"] { grid-template-columns: minmax(0, 1fr); }
-  .tv[data-phase="explorando"] { block-size: auto; grid-template: "narration" auto "map" 45vh "feed" auto "side" auto "bells" auto / minmax(0, 1fr); }
+  .tv:not([data-phase="espera"]) { block-size: auto; grid-template: "narration" auto "map" 45vh "feed" auto "side" auto "bells" auto / minmax(0, 1fr); }
   .bells { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

@@ -14,15 +14,22 @@ import { Client, type Room } from "@colyseus/sdk";
 
 type Rect = { x: number; z: number; ancho: number; fondo: number };
 type Point = [number, number];
+/** A place to walk to, or an action to do there. */
+type Step = Point | "buscar" | "abrir";
 
 const URL = process.env.SERVIDOR ?? "http://localhost:2567";
 const RANDOM_SECONDS = 20;
-const TOUR_TIMEOUT_MS = 40_000;
+const TOUR_TIMEOUT_MS = 60_000;
+const SEARCH_MS = 3_300;
 // Waypoints from the start ring (vestíbulo) through all 7 doors, avoiding furniture.
-const TOURS: Point[][] = [
-  // vestíbulo → comedor → cocina → sótano
+const TOURS: Step[][] = [
+  // biblioteca → estudio (basement key) → back → comedor → cocina → sótano (locked)
   // Swings east of the pulled-out dining chair (comedor 5.2, 4.15) added with the decor.
-  [[9.5, 9], [8, 9], [6, 9], [6.2, 10.8], [4, 11.4], [4, 12.6], [5, 14], [6.5, 15], [8, 15], [10, 15]],
+  [
+    [12, 8], [12, 6], [12, 4.5], [10, 3], [8, 3], [6, 3], [4.2, 1.6], "buscar",
+    [6, 3], [8, 3], [10, 3], [12, 4.5], [12, 6], [12, 8],
+    [9.5, 9], [8, 9], [6, 9], [6.2, 10.8], [4, 11.4], [4, 12.6], [5, 14], [6.5, 15], [7.2, 15], "abrir", [8, 15], [10, 15],
+  ],
   // vestíbulo → escalera → ático
   [[14.5, 9], [16, 9], [18, 9], [20, 7.5], [20, 6], [20, 4]],
   // vestíbulo → biblioteca → estudio
@@ -36,6 +43,7 @@ const failures: string[] = [];
 function mute(room: Room): Room {
   room.onMessage("privado", () => {});
   room.onMessage("mapa", () => {});
+  room.onMessage("objetivo", () => {});
   return room;
 }
 
@@ -73,9 +81,16 @@ const sampler = setInterval(() => {
 }, 50);
 
 // ---------- 1a. guided tours through every door ----------
-async function tour(room: Room, points: Point[]): Promise<void> {
+async function tour(room: Room, steps: Step[]): Promise<void> {
   const deadline = Date.now() + TOUR_TIMEOUT_MS;
-  for (const [wx, wz] of points) {
+  for (const step of steps) {
+    if (typeof step === "string") {
+      room.send("mover", { dx: 0, dz: 0, facing: 0 });
+      room.send(step);
+      await wait(step === "buscar" ? SEARCH_MS : 200);
+      continue;
+    }
+    const [wx, wz] = step;
     for (;;) {
       const me = players()[room.sessionId];
       const dx = wx - me.x;
