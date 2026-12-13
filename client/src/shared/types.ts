@@ -5,6 +5,8 @@ export type Phase = "espera" | "explorando" | "perdida" | "ganada";
 
 export interface PlayerView {
   name: string;
+  /** Character id from MapPayload.personajes; "" = none. */
+  character: string;
   zone: string;
   x: number;
   z: number;
@@ -109,6 +111,8 @@ export interface MapPayload {
   alfombras: { rect: RectView; textura: string }[];
   /** World coords of each curtain + its room (wind rooms sway more). */
   cortinas: { zona: string; x: number; z: number; giro: number; ancho: number }[];
+  /** Who each player can be; PlayerView.character points here. */
+  personajes: CharacterInfo[];
 }
 
 /** Mirror of server AMBIENCE_TYPES (game/scares.ts). */
@@ -122,4 +126,37 @@ export interface ScareEvent {
   tipo: ScareType;
   x: number;
   z: number;
+}
+
+/** A playable character (server: game/characters.ts). Cosmetic for now. */
+export interface CharacterInfo {
+  id: string;
+  oficio: string;
+  /** CSS hex color, also used on the 3D body. */
+  color: string;
+  frase: string;
+}
+
+/** One player in the end-of-game reveal (server: game/chronicle.ts). */
+export interface PlayerSummary {
+  id: string;
+  nombre: string;
+  personaje: string;
+  /** Items found while searching, in order. Secret during play, revealed now. */
+  encontro: string[];
+  registros: number;
+  entregas: number;
+  puertas: number;
+  alcanzado: number;
+  descubrio: number;
+  /** Whole seconds steering the monster; 0 = never did. */
+  monstruo: number;
+  titulo?: string;
+}
+
+/** Message "resumen": sent when a game ends (and again after a reload). */
+export interface GameSummary {
+  resultado: "ganada" | "perdida";
+  minutos: number;
+  jugadores: PlayerSummary[];
 }

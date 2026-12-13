@@ -14,6 +14,8 @@ import { ScareDirector, type ScareEvent } from "../game/scares.ts";
 import { Monster, MONSTER_ORDERS, type MonsterOrder, type Prey } from "../game/monster.ts";
 import { Narrator } from "../game/narrator.ts";
 import { Ritual, type RitualEvent } from "../game/ritual.ts";
+import { firstFreeCharacter, parseCharacterId } from "../game/characters.ts";
+import { Chronicle, type GameSummary } from "../game/chronicle.ts";
 import { loadStory, MAX_PLAYERS, StoryProgress, type Story, type StoryWorld } from "../game/story.ts";
 
 const MAX_LOG_LINES = 30;
@@ -58,6 +60,10 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   private spots!: SearchSpot[];
   private map!: MapPayload;
   private searches!: SearchTracker;
+  /** Who did what this game; secret until the end (see game/chronicle.ts). */
+  private chronicle!: Chronicle;
+  /** Final reveal of the last game, kept so a reloaded TV/phone still gets it. */
+  private summary: GameSummary | null = null;
   // Created when the TV starts the game, so the "first scare" delay counts from the real start.
   private scares: ScareDirector | null = null;
   private monster!: Monster;
@@ -96,10 +102,12 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     });
     this.onMessage("monstruo", (client, order: unknown) => this.handleMonsterOrder(client, order));
     this.onMessage("soltarMonstruo", (client) => this.releaseMonster(client.sessionId));
+    this.onMessage("personaje", (client, id: unknown) => this.handlePickCharacter(client, id));
     // "listo" = the client's handlers exist (first join, reload or reconnect). Sending
     // earlier could arrive before them and be dropped. TV and phones both get the map.
     this.onMessage("listo", (client) => {
       client.send("mapa", this.map);
+      if (this.summary) client.send("resumen", this.summary);
       if (!this.state.players.has(client.sessionId)) return;
       this.sendPrivate(client);
       if (this.state.phase === "explorando") client.send("objetivo", this.progress.objective);
@@ -174,6 +182,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
 
     const player = new PlayerState();
     player.name = name;
+    player.character = firstFreeCharacter(this.takenCharacters());
     const spawn = spawnPoint(this.scenario, this.state.players.size);
     this.placePlayer(player, spawn.x, spawn.z);
     player.facing = 0; // Facing the camera (south), like the prototype.
@@ -187,6 +196,20 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     // No private send here: it can arrive before the phone registers its handler
     // and get dropped. The phone asks with "listo" once it's listening.
     this.narrate(`${name} cruza la puerta de la mansión.`);
+  }
+
+  private takenCharacters(): Set<string> {
+    return new Set([...this.state.players.values()].map((p) => p.character));
+  }
+
+  /** Lobby only: changing costume mid-game would confuse who is who on the TV. */
+  private handlePickCharacter(client: Client, raw: unknown): void {
+    const player = this.state.players.get(client.sessionId);
+    const id = parseCharacterId(raw);
+    if (!player || !id || this.state.phase !== "espera" || player.character === id) return;
+    // Two phones tapping the same card at once: the second one is simply ignored.
+    if (this.takenCharacters().has(id)) return;
+    player.character = id;
   }
 
   // ---------- game flow ----------
@@ -213,6 +236,8 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   /** Everything that changes during a game, as new. Used for the first game and for each rematch. */
   private prepareGame(): void {
     this.progress = new StoryProgress(this.story);
+    this.chronicle = new Chronicle();
+    this.summary = null;
     this.candle = new Candle(this.story.vela);
     this.ritual = new Ritual(this.state.ritual, this.story.ritual);
     this.hidden = new HiddenState(this.scenario);
@@ -253,6 +278,11 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.sendPrivateToAll();
     this.sendObjective("");
     this.announce(this.story[result === "ganada" ? "victoria" : "derrota"]);
+    this.summary = this.chronicle.build(
+      result,
+      [...this.state.players].map(([id, p]) => ({ id, nombre: p.name, personaje: p.character })),
+    );
+    this.broadcast("resumen", this.summary);
   }
 
   /** Stores the latest stick input; it's applied on the next simulation tick, not here. */
@@ -297,6 +327,8 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     const player = this.state.players.get(sessionId);
     if (player) player.doing = "";
     const item = this.hidden.searchFurniture(sessionId, spot.id);
+    this.chronicle.searched(sessionId);
+    if (item) this.chronicle.found(sessionId, item);
     const client = this.clients.getById(sessionId);
     // Cancelled on drop, so the client should be here; if not, the item is still in the inventory.
     if (!client) return;
@@ -318,6 +350,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.colliders.splice(this.colliders.indexOf(door.hoja), 1);
     this.state.lockedDoors.splice(this.state.lockedDoors.indexOf(door.id), 1);
     this.monster.houseChanged();
+    this.chronicle.openedDoor(client.sessionId);
     const beyond = door.entre.find((id) => id !== player.zone) ?? player.zone;
     this.announce(this.narrator.line("abrePuerta", { nombre: player.name, cuarto: this.zoneName(beyond) }));
   }
@@ -332,6 +365,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     const receiver = this.state.players.get(request.a);
     if (!receiver?.connected || !canReach(giver, receiver)) return this.sendPrivate(client, "Ya no está a tu alcance.");
     if (!this.hidden.giveItem(client.sessionId, request.a, request.objeto)) return this.sendPrivate(client, "Ya no tienes ese objeto.");
+    this.chronicle.gave(client.sessionId);
     this.narrate(`${giver.name} le entrega algo a ${receiver.name}.`);
     this.sendPrivate(client, `Le das a ${receiver.name}: ${request.objeto}`);
     this.notifyPrivate(request.a, `${giver.name} te da: ${request.objeto}`);
@@ -346,8 +380,11 @@ export class MansionRoom extends Room<{ state: MansionState }> {
       const next = stepPosition(player, intent, dt, this.colliders);
       if (next.x === player.x && next.z === player.z) continue;
       const entered = this.placePlayer(player, next.x, next.z);
+      if (entered === "nuevo") this.chronicle.discoveredRoom(sessionId);
       if (entered) this.narrateRoomEntry(player, entered === "nuevo");
     }
+    this.chronicle.tick(dt);
+    if (this.monster.controller) this.chronicle.steeredMonster(this.monster.controller, dt);
     this.runScares(dt);
     this.runMonster(dt);
     this.runStory(dt);
@@ -491,6 +528,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
       this.announce(this.narrator.line("monstruoCerca", { cuarto: this.zoneName(enteredZone) }));
     }
     if (!reached) return;
+    this.chronicle.caught(reached.id);
     // Only a scare for now: losing sanity here is still an open decision (INIT, section 7).
     this.announce(this.hurtCandle("monstruo", this.narrator.line("monstruoAlcanza", { nombre: this.state.players.get(reached.id)?.name })));
     this.sendScare(reached.zone, { tipo: "apagon", x: this.state.monster.x, z: this.state.monster.z });

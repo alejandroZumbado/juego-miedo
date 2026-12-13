@@ -5,6 +5,7 @@ import { GIVE_REACH } from "./give.ts";
 import { SEARCH_RANGE, SEARCH_SECONDS } from "./search.ts";
 import { rectAround, type Rect } from "./scenarioGeometry.ts";
 import type { AmbienceType } from "./scares.ts";
+import { CHARACTERS, type Character } from "./characters.ts";
 
 const DEFAULT_AMBIENCE: AmbienceType = "casa";
 
@@ -35,6 +36,8 @@ export interface MapPayload {
   alfombras: { rect: Rect; textura: string }[];
   /** World coords of each curtain + the room it's in (wind rooms sway more). */
   cortinas: { zona: string; x: number; z: number; giro: number; ancho: number }[];
+  /** Character catalog: sent once here instead of synced, it never changes. */
+  personajes: readonly Character[];
 }
 
 /** Built once per room: the plan never changes during a game. */
@@ -92,5 +95,6 @@ export function buildMapPayload(scenario: Scenario, locked: readonly LockedDoor[
     cortinas: scenario.zonas.flatMap((zone) =>
       (zone.cortinas ?? []).map((c) => ({ zona: zone.id, x: zone.rect.x + c.x, z: zone.rect.z + c.z, giro: c.giro, ancho: c.ancho })),
     ),
+    personajes: CHARACTERS,
   };
 }

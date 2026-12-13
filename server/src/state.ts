@@ -6,6 +6,8 @@ import { schema, t, type SchemaType } from "@colyseus/schema";
 
 export const PlayerState = schema({
   name: t.string(),
+  // Character id (game/characters.ts). Public: a costume, not a secret. "" only if none is free.
+  character: t.string(),
   // Derived from (x, z) by the server; never set it directly (see MansionRoom.placePlayer).
   zone: t.string(),
   // World position in meters + heading in radians (atan2(dx, dz), 0 = facing +Z / south,

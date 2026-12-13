@@ -1,5 +1,6 @@
 import type { Room } from "@colyseus/sdk";
 import type { MapPayload } from "./types.ts";
+import { setCharacters } from "./characters.ts";
 
 let current: MapPayload | null = null;
 
@@ -10,6 +11,8 @@ let current: MapPayload | null = null;
 export function listenFloorPlan(room: Room, onChange?: (map: MapPayload) => void): void {
   room.onMessage("mapa", (map: MapPayload) => {
     current = map;
+    // Before onChange: whatever it draws (bodies, TV list) needs the character colors.
+    setCharacters(map.personajes);
     onChange?.(map);
   });
 }

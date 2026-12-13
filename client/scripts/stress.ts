@@ -44,6 +44,7 @@ function mute(room: Room): Room {
   room.onMessage("privado", () => {});
   room.onMessage("mapa", () => {});
   room.onMessage("objetivo", () => {});
+  room.onMessage("resumen", () => {});
   return room;
 }
 

@@ -6,14 +6,16 @@ import { setSanity } from "../shared/sanity.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
 import { listenFloorPlan } from "../shared/floorPlan.ts";
 import { pickQuality } from "../world3d/quality.ts";
-import { FloorMap, colorFor } from "./floorMap.ts";
+import { FloorMap } from "./floorMap.ts";
+import { Reveal } from "./reveal.ts";
+import { characterColor, nameWithTrade } from "../shared/characters.ts";
 import { TvStage } from "./stage.ts";
 import { BellBoard } from "./bells.ts";
 import { NarratorVoice } from "./voice.ts";
 import { setUpTools } from "./tools.ts";
 import { AudioEngine } from "../audio/engine.ts";
 import { Ambience } from "../audio/ambience.ts";
-import type { MansionView, MapPayload, PlayerView } from "../shared/types.ts";
+import type { GameSummary, MansionView, MapPayload, PlayerView } from "../shared/types.ts";
 
 // Injected by vite.config.ts: the TV is often opened as localhost, which a phone can't reach.
 declare const __LAN_HOST__: string;
@@ -84,7 +86,17 @@ async function start(): Promise<void> {
       stage?.scare(zoneId);
     });
     room.onMessage("locucion", (line: string) => narrator.say(line));
-    listenFloorPlan(room, (map) => void showHouse(map));
+    room.onMessage("resumen", (summary: GameSummary) => {
+      reveal.show(summary);
+      if (lastView) reveal.sync(lastView.phase);
+    });
+    listenFloorPlan(room, (map) => {
+      // The catalog (character names/colors) comes with the plan; a resumed TV may already
+      // have drawn the list without it, and a quiet game sends no new state to redraw it.
+      lastPlayersKey = "";
+      if (lastView) render(lastView);
+      void showHouse(map);
+    });
     // Only now that every handler exists: the server answers with the floor plan.
     room.send("listo");
   } catch (err) {
@@ -125,10 +137,14 @@ byId("eyes-big").addEventListener("click", (event) => {
 // State arrives ~20×/s while people walk (positions). The 3D view animates on its own;
 // the text lists are rebuilt only when their text actually changes.
 let lastPlayersKey = "";
+let lastView: MansionView | null = null;
+const reveal = new Reveal();
 let lastLogKey = "";
 let lastRitualKey = "";
 
 function render(view: MansionView): void {
+  lastView = view;
+  reveal.sync(view.phase);
   house.setView(view);
   setText("scenario", view.scenarioName);
   byId("tv").dataset.phase = view.phase;
@@ -144,7 +160,7 @@ function render(view: MansionView): void {
   const playersKey = players.map(([id, p]) => id + playerText(view, p)).join("|");
   if (playersKey !== lastPlayersKey) {
     lastPlayersKey = playersKey;
-    byId("players").replaceChildren(...players.map(([id, p]) => playerLine(view, id, p)));
+    byId("players").replaceChildren(...players.map(([, p]) => playerLine(view, p)));
   }
 
   const logKey = view.log.join("\n");
@@ -200,7 +216,7 @@ function setText(id: string, text: string): void {
 
 /** Everything a player line shows; also the key that decides when to rebuild the list. */
 function playerText(view: MansionView, p: PlayerView): string {
-  return [p.name, roomText(view, p), p.sanity, p.doing, inDanger(view, p)].join("|");
+  return [nameWithTrade(p), characterColor(p), roomText(view, p), p.sanity, p.doing, inDanger(view, p)].join("|");
 }
 
 function inDanger(view: MansionView, p: PlayerView): boolean {
@@ -212,15 +228,15 @@ function roomText(view: MansionView, p: PlayerView): string {
 }
 
 /** Text line with a swatch of the player's color in the house, so the table can match names to figures. */
-function playerLine(view: MansionView, id: string, p: PlayerView): HTMLLIElement {
+function playerLine(view: MansionView, p: PlayerView): HTMLLIElement {
   const line = el("li", "", p.connected ? "" : "muted");
   line.classList.toggle("in-danger", inDanger(view, p));
   const swatch = el("span", "", "swatch");
-  swatch.style.background = colorFor(id);
+  swatch.style.background = characterColor(p);
   swatch.setAttribute("aria-hidden", "true");
   const sanity = el("div", "", "sanity");
   setSanity(sanity, p.sanity);
-  line.append(swatch, el("span", p.name, "name"), el("span", roomText(view, p), "room"), el("span", p.doing, "doing"), sanity);
+  line.append(swatch, el("span", nameWithTrade(p), "name"), el("span", roomText(view, p), "room"), el("span", p.doing, "doing"), sanity);
   return line;
 }
 

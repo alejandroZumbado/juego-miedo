@@ -53,7 +53,11 @@ export class PhonePlay {
   private readonly scareSounds = new ScareSounds(this.audio);
   private ambienceByZone = new Map<string, AmbienceType>();
 
-  constructor(private readonly room: Room) {
+  /** @param onPlan also told when the plan arrives (the lobby state may not change after it). */
+  constructor(
+    private readonly room: Room,
+    private readonly onPlan?: (map: MapPayload) => void,
+  ) {
     const isTouch = matchMedia("(pointer: coarse)").matches;
     const quality = pickQuality(location.search, isTouch);
     this.world = new World3D(byId("world"), quality, room.sessionId);
@@ -122,6 +126,7 @@ export class PhonePlay {
     // Reconnects re-send the same plan; World3D ignores it, so don't flash "Cargando" again.
     if (this.map) return;
     this.map = map;
+    this.onPlan?.(map);
     this.ambienceByZone = new Map(map.zonas.map((z) => [z.id, z.ambiente]));
     const loading = byId("loading");
     loading.hidden = false;

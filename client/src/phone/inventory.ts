@@ -40,14 +40,18 @@ export class InventoryPanel {
   private line(item: Item): HTMLLIElement {
     const line = el("li", item.nombre);
     if (item.texto) line.append(el("p", item.texto, "muted"));
+    if (this.receivers.length === 0) return line;
+    // "Dar a" said once: with 4 people around, one long button each filled the whole panel.
+    const row = el("div", "Dar a", "give-row");
     for (const { id, name } of this.receivers) {
-      const button = el("button", `Dar a ${name}`, "give");
+      const button = el("button", name, "give");
       button.type = "button";
       // Several items repeat the same visible text: say which one to screen readers.
       button.setAttribute("aria-label", `Dar a ${name}: ${item.nombre}`);
       button.addEventListener("click", () => this.give(item.nombre, id));
-      line.append(button);
+      row.append(button);
     }
+    line.append(row);
     return line;
   }
 }

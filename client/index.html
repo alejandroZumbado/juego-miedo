@@ -27,6 +27,8 @@
       <div id="world" class="world"></div>
       <header class="hud-top">
         <h2 id="zone" class="plate"></h2>
+        <!-- Your character, colored like your body in the house. -->
+        <p id="who" class="who"></p>
         <div id="sanity" class="sanity"></div>
         <p id="phase" class="phase"></p>
         <p id="objective" class="objective" role="status"></p>
@@ -41,6 +43,17 @@
         <p class="muted">Solo tú lo ves.</p>
         <ul id="inventory"></ul>
       </details>
+      <!-- Lobby only: who you'll be tonight. Native radios = keyboard, screen readers and taken seats for free. -->
+      <fieldset id="cast" class="cast" hidden>
+        <legend>Elige quién eres</legend>
+        <div id="cast-options" class="cast-options"></div>
+        <p id="cast-line" class="cast-line" aria-live="polite"></p>
+      </fieldset>
+      <!-- End of game: your own night; the whole table's is on the TV. -->
+      <section id="night" class="night" aria-labelledby="night-title" hidden>
+        <h2 id="night-title"></h2>
+        <ul id="night-lines"></ul>
+      </section>
       <section id="ritual" class="ritual" aria-labelledby="ritual-help" hidden>
         <p id="ritual-help">Toca cada símbolo cuando la TV lo marque</p>
         <div id="symbols" class="symbols"></div>

@@ -1,4 +1,5 @@
 import type { MansionView, MapPayload, PlayerView, RectView } from "../shared/types.ts";
+import { characterColor } from "../shared/characters.ts";
 
 // Same smoothing as the phone avatars (world3d/avatars.ts): hides the server's 20 Hz steps.
 const FOLLOW_RATE = 15;
@@ -6,8 +7,6 @@ const SNAP_DISTANCE = 3;
 const PADDING_PX = 24;
 // Dots must stay visible from the sofa even if the real 0.3 m radius maps to a few pixels.
 const MIN_DOT_PX = 8;
-// Distinct, dark-background-friendly hues; picked by arrival order (see colorFor).
-const PALETTE = ["#e07a5f", "#81b29a", "#f2cc8f", "#6d9dc5", "#c77dff", "#ff8fab", "#90be6d", "#f1f1f1", "#4cc9f0", "#ffe600"];
 const COLORS = {
   background: "#111c18",
   explored: "#2b443b",
@@ -130,8 +129,8 @@ export class FloorMap {
   private drawPlayers(map: MapPayload, scale: number): void {
     const { ctx } = this;
     const radius = Math.max(map.jugadorRadio, (MIN_DOT_PX * (devicePixelRatio || 1)) / scale);
-    for (const [id, dot] of this.dots) {
-      const color = dot.target.connected ? colorFor(id) : COLORS.offline;
+    for (const dot of this.dots.values()) {
+      const color = dot.target.connected ? characterColor(dot.target) : COLORS.offline;
       // Short wedge = where the flashlight points (public: everyone in the room sees it anyway).
       ctx.strokeStyle = color;
       ctx.lineWidth = radius * 0.35;
@@ -161,10 +160,3 @@ function bounds(map: MapPayload): RectView {
   return { x, z, ancho: Math.max(...xs) - x, fondo: Math.max(...zs) - z };
 }
 
-/** Stable color per player: same sessionId → same color, also after reconnects. */
-export function colorFor(sessionId: string): string {
-  // By arrival order, not a hash of the id: two players with the same color can't be told apart.
-  if (!arrival.has(sessionId)) arrival.set(sessionId, arrival.size);
-  return PALETTE[arrival.get(sessionId)! % PALETTE.length];
-}
-const arrival = new Map<string, number>();

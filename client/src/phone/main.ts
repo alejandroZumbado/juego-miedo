@@ -8,7 +8,9 @@ import { setSanity } from "../shared/sanity.ts";
 import { InventoryPanel } from "./inventory.ts";
 import { RitualPanel } from "./ritual.ts";
 import { PhonePlay } from "./play.ts";
-import type { MansionView, PrivateUpdate } from "../shared/types.ts";
+import { CastPanel } from "./cast.ts";
+import { MySummary } from "./mySummary.ts";
+import type { GameSummary, MansionView, PrivateUpdate } from "../shared/types.ts";
 
 const joinForm = byId<HTMLFormElement>("join");
 const codeInput = byId<HTMLInputElement>("code");
@@ -60,7 +62,13 @@ function startGame(room: Room): void {
 
   // After un-hiding #game: the 3D view sizes itself from its container.
   play?.dispose();
-  const current = new PhonePlay(room);
+  const cast = new CastPanel((id) => room.send("personaje", id));
+  const night = new MySummary(room.sessionId);
+  let lastView: MansionView | null = null;
+  const current = new PhonePlay(room, (map) => {
+    cast.setCatalog(map.personajes ?? []);
+    if (lastView) cast.setView(lastView, room.sessionId);
+  });
   play = current;
   const ritual = new RitualPanel((symbol) => room.send("simbolo", symbol));
   const inventory = new InventoryPanel((objeto, a) => room.send("dar", { objeto, a }));
@@ -70,12 +78,21 @@ function startGame(room: Room): void {
     renderPublic(room, view);
     inventory.setReceivers(current.receivers());
     ritual.setView(view);
+    if (lastView?.phase === "espera" && view.phase === "explorando") showNotice(CONTROLS_HELP, CONTROLS_HELP_MS);
+    lastView = view;
+    cast.setView(view, room.sessionId);
+    night.sync(view.phase);
+  });
+  room.onMessage("resumen", (summary: GameSummary) => {
+    night.show(summary);
+    if (lastView) night.sync(lastView.phase);
   });
   room.onMessage("privado", (payload: PrivateUpdate) => {
     current.setPrivate(payload);
     inventory.setItems(payload.inventario);
     ritual.setSymbols(payload.simbolos);
-    showNotice(payload.aviso ?? "");
+    // Updates without a notice leave the current one alone: it clears itself.
+    if (payload.aviso) showNotice(payload.aviso);
   });
   // A new seat may be in another game: don't keep showing the old one's objective.
   setText("objective", "");
@@ -113,12 +130,15 @@ function renderPublic(room: Room, view: MansionView): void {
 
 // Notices float over the 3D view: an old one left there would cover the room.
 const NOTICE_MS = 5000;
+// Friends play without anyone explaining it: said once, when the night begins.
+const CONTROLS_HELP = "Camina con el joystick. Acércate a un mueble y toca Registrar.";
+const CONTROLS_HELP_MS = 10000;
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-function showNotice(text: string): void {
+function showNotice(text: string, ms = NOTICE_MS): void {
   clearTimeout(noticeTimer);
   byId("notice").textContent = text;
-  if (text) noticeTimer = setTimeout(() => (byId("notice").textContent = ""), NOTICE_MS);
+  if (text) noticeTimer = setTimeout(() => (byId("notice").textContent = ""), ms);
 }
 
 function setText(id: string, text: string): void {

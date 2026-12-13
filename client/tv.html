@@ -20,7 +20,14 @@
     </section>
     <!-- Marks where the house goes. The canvas is the flat plan, only used if the browser has no 3D. -->
     <section class="map-box" id="house-area"><canvas id="map" role="img" aria-label="Plano de la mansión con la posición de cada jugador" hidden></canvas>
-      <ol id="ritual" class="ritual" aria-label="Orden del ritual" hidden></ol></section>
+      <ol id="ritual" class="ritual" aria-label="Orden del ritual" hidden></ol>
+      <!-- End of game: everything that was secret, revealed at once (tv/reveal.ts). -->
+      <section id="reveal" class="reveal" aria-labelledby="reveal-title" hidden>
+        <h2 id="reveal-title"></h2>
+        <p id="reveal-time"></p>
+        <p id="reveal-monster" class="reveal-monster"></p>
+        <ul id="reveal-plates" class="reveal-plates"></ul>
+      </section></section>
     <section class="feed" aria-label="Lo que va pasando"><ol id="log"></ol></section>
     <aside class="side">
       <canvas id="qr" role="img" aria-label="Código QR para entrar"></canvas>

@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { Quality } from "./quality.ts";
 import type { PlayerView } from "../shared/types.ts";
+import { characterColor } from "../shared/characters.ts";
+import { Figure } from "./figure.ts";
 
 // Server ticks at 20 Hz; this per-second rate smooths those steps without visible lag (~0.1 s).
 // Interpolation only, no client prediction (decision 2026-11-30: simpler, LAN latency is low).
@@ -12,22 +14,29 @@ const LIGHT_HEIGHT = 1.3; // flashlight held at chest height
 /** One player's body. Only your own carries the flashlight (the one shadow-casting light). */
 class Avatar {
   readonly root = new THREE.Group();
+  private readonly figure: Figure;
   private readonly target = new THREE.Vector3();
+  private readonly lastPosition = new THREE.Vector3();
   private targetFacing = 0;
   private readonly light: THREE.SpotLight | null = null;
+  /** Character shown right now; it can change in the lobby. */
+  character: string;
+  /** TV extras (name tag, glow) painted for `character`; replaced when it changes. */
+  decoration: THREE.Object3D | null = null;
 
-  constructor(scene: THREE.Scene, radius: number, own: boolean, quality: Quality, color?: string) {
+  constructor(scene: THREE.Scene, radius: number, own: boolean, quality: Quality, player: PlayerView) {
     this.root.userData.shared = true;
-    const body = new THREE.Mesh(
-      new THREE.CapsuleGeometry(radius, 1.0, 4, 12),
-      // Placeholder bodies until there are character models; yours slightly warmer to find it fast.
-      new THREE.MeshStandardMaterial({ color: color ?? (own ? 0x8a7f70 : 0x6b7380), roughness: 0.8 }),
-    );
-    body.position.y = 0.8;
-    body.castShadow = true;
-    this.root.add(body);
+    this.character = player.character;
+    // Color = character (same on every screen), so the table can say "the purple one is Ana".
+    this.figure = new Figure(characterColor(player), radius);
+    this.root.add(this.figure.root);
     if (own) this.light = addFlashlight(this.root, quality);
     scene.add(this.root);
+  }
+
+  setCharacter(player: PlayerView): void {
+    this.character = player.character;
+    this.figure.setColor(characterColor(player));
   }
 
   setTarget(x: number, z: number, facing: number): void {
@@ -46,7 +55,9 @@ class Avatar {
   /** @param lightScale 0..1 from scares (blackout/stutter); 1 = normal. */
   update(dt: number, time: number, lightScale = 1): void {
     const blend = 1 - Math.exp(-FOLLOW_RATE * dt);
+    this.lastPosition.copy(this.root.position);
     this.root.position.lerp(this.target, blend);
+    this.figure.animate(dt, this.root.position.distanceTo(this.lastPosition));
     this.root.rotation.y += shortestAngle(this.root.rotation.y, this.targetFacing) * blend;
     if (this.light) {
       // Small random dimming: a cheap, believable "old flashlight" cue.
@@ -57,12 +68,8 @@ class Avatar {
 
   dispose(scene: THREE.Scene): void {
     scene.remove(this.root);
-    this.root.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      mesh.geometry.dispose();
-      (mesh.material as THREE.Material).dispose();
-    });
+    this.figure.dispose();
+    if (this.decoration) disposeTree(this.decoration);
   }
 }
 
@@ -80,6 +87,17 @@ function addFlashlight(root: THREE.Group, quality: Quality): THREE.SpotLight {
   return light;
 }
 
+function disposeTree(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh | THREE.Sprite;
+    if (!("isMesh" in mesh || "isSprite" in mesh)) return;
+    mesh.geometry.dispose();
+    const material = mesh.material as THREE.Material & { map?: THREE.Texture | null };
+    material.map?.dispose();
+    material.dispose();
+  });
+}
+
 /** Signed difference b − a wrapped to (−π, π], so turning never takes the long way round. */
 function shortestAngle(a: number, b: number): number {
   return Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -87,8 +105,7 @@ function shortestAngle(a: number, b: number): number {
 
 /** Extras for a screen that shows the whole house (the TV) instead of one player's room. */
 export interface SpectatorLook {
-  colorOf(sessionId: string): string;
-  /** Name tag, light… attached to the avatar. */
+  /** Name tag, light… attached to the avatar. Called again if the player changes character. */
   decorate(sessionId: string, player: PlayerView): THREE.Object3D;
 }
 
@@ -112,9 +129,12 @@ export class Avatars {
     for (const [id, p] of Object.entries(players)) {
       let avatar = this.bySession.get(id);
       if (!avatar) {
-        avatar = new Avatar(this.scene, this.radius, id === this.mySessionId, this.quality, this.spectator?.colorOf(id));
-        if (this.spectator) avatar.root.add(this.spectator.decorate(id, p));
+        avatar = new Avatar(this.scene, this.radius, id === this.mySessionId, this.quality, p);
+        this.decorate(id, avatar, p);
         this.bySession.set(id, avatar);
+      } else if (avatar.character !== p.character) {
+        avatar.setCharacter(p);
+        this.decorate(id, avatar, p);
       }
       // Own facing is driven locally (see setFacingNow); only take the server's for others.
       const facing = id === this.mySessionId ? avatar.root.rotation.y : p.facing;
@@ -126,6 +146,16 @@ export class Avatars {
       avatar.dispose(this.scene);
       this.bySession.delete(id);
     }
+  }
+
+  private decorate(id: string, avatar: Avatar, player: PlayerView): void {
+    if (!this.spectator) return;
+    if (avatar.decoration) {
+      avatar.root.remove(avatar.decoration);
+      disposeTree(avatar.decoration);
+    }
+    avatar.decoration = this.spectator.decorate(id, player);
+    avatar.root.add(avatar.decoration);
   }
 
   /** Your own avatar (undefined until the first state arrives). */

@@ -1,11 +1,12 @@
 import * as THREE from "three";
+import type { PlayerView } from "../shared/types.ts";
 import { Avatars } from "../world3d/avatars.ts";
 import { Lamps } from "../world3d/lamps.ts";
 import { Mansion, WALL_HEIGHT } from "../world3d/mansion.ts";
 import { FirstPersonView, MonsterActor } from "../world3d/monster.ts";
 import { LivingProps } from "../world3d/props.ts";
 import type { Quality } from "../world3d/quality.ts";
-import { colorFor } from "./floorMap.ts";
+import { characterColor } from "../shared/characters.ts";
 import { MonsterTrail, floorGlow, textSprite } from "./markers.ts";
 import type { MansionView, MapPayload } from "../shared/types.ts";
 
@@ -102,8 +103,7 @@ export class TvStage {
     this.lamps = new Lamps(this.scene, map.decoracion, Math.max(LAMP_LIGHTS, this.quality.lampLights));
     this.props = new LivingProps(this.scene, map);
     this.avatars = new Avatars(this.scene, map.jugadorRadio, "", this.quality, {
-      colorOf: colorFor,
-      decorate: (id, player) => this.playerMarker(id, player.name),
+      decorate: (_id, player) => this.playerMarker(player),
     });
     // Sprites are painted once: without the font loaded they'd stay in the fallback serif.
     await document.fonts.load("600 64px Grenze");
@@ -190,10 +190,11 @@ export class TvStage {
     this.covers.set(id, cover);
   }
 
-  private playerMarker(id: string, name: string): THREE.Object3D {
-    const color = colorFor(id);
+  private playerMarker(player: PlayerView): THREE.Object3D {
+    const color = characterColor(player);
     const marker = new THREE.Group();
-    const tag = textSprite(name, { height: 0.6, color });
+    // Name only: with the trade, tags of people standing together covered each other. The side list has both.
+    const tag = textSprite(player.name, { height: 0.6, color });
     tag.position.y = 2.2;
     marker.add(tag, floorGlow(color));
     marker.traverse((o) => o.layers.set(HOUSE_ONLY));

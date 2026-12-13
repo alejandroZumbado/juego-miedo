@@ -39,8 +39,50 @@
 .hud-top p:empty { display: none; }
 .hud-top .objective { font-size: 1.15rem; line-height: 1.2; font-weight: 600; text-wrap: balance; }
 
+.who { display: flex; align-items: center; gap: 0.4rem; font-size: 1.05rem; }
+.who::before { content: ""; inline-size: 0.8rem; block-size: 0.8rem; border-radius: 50%; background: var(--character, var(--muted)); }
+.who:empty::before { display: none; }
+
+/* Lobby character picker: nobody moves yet, so it may cover the joystick. */
+.cast {
+  position: absolute; left: 50%; translate: -50% 0; bottom: var(--edge-bottom); inline-size: min(92vw, 26rem);
+  max-block-size: 62dvh; overflow-y: auto; margin: 0; padding: 0.4rem 0.8rem 0.8rem;
+  border: 1px solid rgb(201 162 82 / 0.5); border-radius: 3px; background: rgb(17 28 24 / 0.94);
+}
+.cast legend { padding-inline: 0.3rem; font-weight: 600; font-size: 1.2rem; }
+.cast-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.4rem; }
+/* The label is the touch target; the native radio stays visible as the "selected" cue. */
+.cast-options label {
+  display: flex; align-items: center; gap: 0.5rem; min-block-size: var(--target-size); padding: 0.3rem 0.5rem;
+  border: 2px solid transparent; border-radius: 3px; background: var(--baize); cursor: pointer;
+  font-size: 1.1rem; accent-color: var(--brass);
+}
+.cast-options label::before {
+  content: ""; flex: none; order: 1; inline-size: 0.9rem; block-size: 0.9rem; border-radius: 50%; background: var(--character);
+}
+.cast-options span { order: 2; }
+/* The 44px minimum belongs to the whole label here, not to the dot inside it. */
+.cast-options input { flex: none; min-block-size: auto; min-inline-size: auto; inline-size: 1.1rem; block-size: 1.1rem; margin: 0; }
+/* Lobby: nobody can move yet, and the stick would sit on top of the cards. */
+.play:has(:is(.cast, .night):not([hidden])) .stick { display: none; }
+
+/* End of game: your own plate, same enamel as the TV's. */
+.night {
+  position: absolute; left: 50%; translate: -50% 0; bottom: var(--edge-bottom); inline-size: min(92vw, 26rem);
+  max-block-size: 60dvh; overflow-y: auto; padding: 0.9rem 1.1rem; border-radius: 3px;
+  background: var(--enamel); color: var(--ink); font-size: 1.15rem;
+}
+.night h2 { font-size: 1.7rem; margin-block-end: 0.4rem; }
+.night li { padding-block: 0.15rem; }
+.cast-options label:has(:checked) { border-color: var(--character); }
+.cast-options label:has(:focus-visible) { outline: 3px solid var(--enamel); outline-offset: 2px; }
+/* Taken by someone else: still listed (so you see who is in), but not pickable. */
+.cast-options label:has(:disabled) { opacity: 0.45; cursor: not-allowed; }
+.cast-options small { color: var(--muted); }
+.cast-line { margin: 0.6rem 0 0; color: var(--muted); font-style: italic; text-wrap: pretty; }
+
 /* Seeing through the monster: the player's own sanity and pockets don't apply. */
-.as-monster :is(.hud-top .sanity, .hud-top h2, .objective, .hud-inv) { display: none; }
+.as-monster :is(.hud-top .sanity, .hud-top h2, .who, .objective, .hud-inv) { display: none; }
 
 .toast {
   position: absolute; left: 50%; translate: -50% 0; bottom: calc(var(--edge-bottom) + 9rem);
@@ -68,7 +110,8 @@
 /* Letters and diaries are long: scroll inside the panel instead of running off a small screen. */
 .hud-inv ul { padding-block-end: 0.7rem; font-size: 1.1rem; max-block-size: 45dvh; overflow-y: auto; }
 
-.give { display: block; margin-block: 0.3rem 0.6rem; padding: 0.4rem 0.8rem; font-size: 1.05rem; }
+.give-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-block: 0.3rem 0.7rem; font-size: 1rem; }
+.give { padding: 0.3rem 0.7rem; font-size: 1rem; }
 
 /* Knob travel = 40px (world3d/input.ts STICK_RADIUS): don't resize one without the other. */
 .stick {
