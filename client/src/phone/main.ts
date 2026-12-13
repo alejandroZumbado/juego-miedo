@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { createGameClient, errorMessage } from "../shared/net.ts";
+import { createGameClient, joinErrorMessage } from "../shared/net.ts";
 import { byId } from "../shared/dom.ts";
 import { SavedSession } from "../shared/session.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
@@ -39,7 +39,7 @@ joinForm.addEventListener("submit", async (event) => {
     });
     startGame(room);
   } catch (err) {
-    joinError.textContent = errorMessage(err);
+    joinError.textContent = await joinErrorMessage(err);
   } finally {
     joinSubmit.disabled = false;
   }

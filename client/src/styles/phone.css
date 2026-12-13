@@ -100,6 +100,12 @@
 .symbols { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
 .symbols button { flex: 1 1 40%; font-size: 1.7rem; background: var(--enamel); }
 .symbols button:disabled { background: var(--baize); }
+/* Phone on its side: above the joystick there's no height left, so it goes between the joystick and the button. */
+@media (max-height: 30rem) {
+  .ritual { bottom: var(--edge-bottom); inline-size: min(24rem, 100vw - 19rem); gap: 0.4rem; }
+  .symbols { gap: 0.4rem; }
+  .symbols button { font-size: 1.4rem; padding-block: 0.3rem; }
+}
 
 .hud-inv {
   position: absolute; top: var(--edge-top); right: var(--edge-right); max-inline-size: 60vw;
