@@ -49,8 +49,9 @@ export interface PrivateUpdate {
 export class MansionRoom extends Room<{ state: MansionState }> {
   // 10 players + 1 TV.
   maxClients = MAX_PLAYERS + 1;
-  // Flood guard: a phone sends "mover" ~15/s while the stick moves, plus the odd action.
-  maxMessagesPerSecond = 25;
+  // Flood guard: a phone sends "mover" ~15/s while the stick moves, plus the odd action. Far above that
+  // on purpose: after a Wi-Fi stall, seconds of messages arrive at once, and going over DISCONNECTS the player.
+  maxMessagesPerSecond = 150;
 
   private scenario!: Scenario;
   private hidden!: HiddenState;

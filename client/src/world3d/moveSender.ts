@@ -1,6 +1,6 @@
 import type { MoveMessage } from "../shared/types.ts";
 
-// ~15 messages/s while the stick moves (server allows 25/s per client in total).
+// ~15 messages/s while the stick moves (the server disconnects floods: MansionRoom.maxMessagesPerSecond).
 const MIN_INTERVAL = 1 / 15;
 // Smaller changes aren't worth a message: a resting thumb jitters by a few percent.
 const DIR_EPSILON = 0.05;
