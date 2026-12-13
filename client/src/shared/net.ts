@@ -28,9 +28,10 @@ const NO_SUCH_ROOM = 522;
  * generic network error. If the server does answer something else, the code was the problem.
  */
 export async function joinErrorMessage(err: unknown): Promise<string> {
-  const noSuchRoom = (err as { code?: unknown } | null)?.code === NO_SUCH_ROOM;
-  const networkError = err instanceof TypeError;
-  if (noSuchRoom || (networkError && (await serverAnswers()))) return "No hay una sala con ese código, o ya está llena.";
+  const code = (err as { code?: unknown } | null)?.code;
+  // Anything the server itself refused carries a number; the SDK wraps fetch failures without one.
+  const networkError = typeof code !== "number";
+  if (code === NO_SUCH_ROOM || (networkError && (await serverAnswers()))) return "No hay una sala con ese código, o ya está llena.";
   return networkError ? "No hay conexión con el servidor. Revisa tu internet e intenta otra vez." : errorMessage(err);
 }
 
