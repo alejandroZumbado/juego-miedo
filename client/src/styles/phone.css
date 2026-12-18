@@ -116,6 +116,13 @@
 /* Letters and diaries are long: scroll inside the panel instead of running off a small screen. */
 .hud-inv ul { padding-block-end: 0.7rem; font-size: 1.1rem; max-block-size: 45dvh; overflow-y: auto; }
 
+/* Right under the closed inventory. Also there for the traitor, who has no inventory. */
+.mute {
+  position: absolute; top: calc(var(--edge-top) + var(--target-size) + 0.5rem); right: var(--edge-right);
+  padding: 0.3rem 0.8rem; font-size: 1rem; background: rgb(17 28 24 / 0.9); color: var(--enamel);
+}
+.mute.is-muted { background: var(--brass); color: var(--ink); }
+
 .give-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-block: 0.3rem 0.7rem; font-size: 1rem; }
 .give { padding: 0.3rem 0.7rem; font-size: 1rem; }
 

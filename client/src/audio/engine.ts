@@ -18,7 +18,7 @@ export class AudioEngine {
   readonly master: GainNode;
   private readonly unlockEvents = ["pointerdown", "touchend", "keydown"] as const;
 
-  constructor(volume: number) {
+  constructor(private readonly volume: number) {
     const nav = navigator as Navigator & AudioSessionNavigator;
     if (nav.audioSession) nav.audioSession.type = "playback";
     this.master = new GainNode(this.ctx, { gain: volume });
@@ -45,6 +45,12 @@ export class AudioEngine {
 
   get running(): boolean {
     return this.ctx.state === "running";
+  }
+
+  /** Silences everything but keeps it running, so turning it back on is instant and in sync. */
+  setMuted(muted: boolean): void {
+    // Short fade (not .value): cutting a wave mid-cycle clicks.
+    this.master.gain.setTargetAtTime(muted ? 0 : this.volume, this.ctx.currentTime, 0.02);
   }
 
   /** Moves your ears to the player's rendered position. Call every frame. */

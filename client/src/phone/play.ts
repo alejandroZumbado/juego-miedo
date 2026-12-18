@@ -10,6 +10,7 @@ import { Stats } from "../world3d/stats.ts";
 import { AudioEngine } from "../audio/engine.ts";
 import { Ambience } from "../audio/ambience.ts";
 import { ScareSounds } from "../audio/scareSounds.ts";
+import { bindMuteButton } from "./muteButton.ts";
 import type { Receiver } from "./inventory.ts";
 import type { AmbienceType, MansionView, MapPayload, PrivateUpdate, ScareEvent, ScareType } from "../shared/types.ts";
 
@@ -67,6 +68,7 @@ export class PhonePlay {
     listenFloorPlan(room, (map) => this.onMap(map));
     room.onMessage("susto", (event: ScareEvent) => this.onScare(event));
     this.searchButton.addEventListener("click", () => room.send(this.action));
+    bindMuteButton(byId<HTMLButtonElement>("mute"), this.audio);
     this.bindMouseAim();
     this.world.start((dt) => this.frame(dt));
   }
