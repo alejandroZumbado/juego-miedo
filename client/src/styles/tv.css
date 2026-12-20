@@ -41,6 +41,13 @@ button.small[aria-pressed="true"] { background: var(--brass); color: var(--ink);
 .tv[data-phase="espera"] .players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.9rem; }
 .tv[data-phase="espera"] .players li { grid-template-columns: auto minmax(0, 1fr); padding-block: 0.1rem; }
 .tv[data-phase="espera"] .players :is(.sanity, .room, .doing) { display: none; }
+/* Stopping strangers only matters while people are arriving: nobody enters from the list once it starts. */
+.tv:not([data-phase="espera"]) .door { display: none; }
+/* Beside the code, not below: with 10 players on a 720p TV there's no height left. */
+.door { flex: 1 1 12rem; }
+.door label { display: flex; align-items: center; gap: 0.5rem; min-block-size: var(--target-size); cursor: pointer; }
+.door input { inline-size: 1.3rem; block-size: 1.3rem; min-block-size: auto; min-inline-size: auto; margin: 0; accent-color: var(--brass); }
+.facts .door p { font-size: 0.95rem; font-weight: 400; line-height: 1.2; }
 .tv[data-phase="espera"] #start { justify-self: start; font-size: 1.4rem; }
 
 /* ---------- Playing: house in the middle, everything else around it ---------- */

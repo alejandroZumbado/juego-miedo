@@ -83,5 +83,7 @@ export const MansionState = schema({
   log: t.array("string"),
   // Ids of doors still closed with a key (which key opens them is secret).
   lockedDoors: t.array("string"),
+  // The TV's choice: true = strangers can find this room in the list (while there's room and it hasn't started).
+  open: t.boolean(),
 }, "MansionState");
 export type MansionState = SchemaType<typeof MansionState>;

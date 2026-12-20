@@ -12,6 +12,37 @@
 }
 #join h1 { font-size: 2.6rem; }
 #join label { display: grid; gap: 0.3rem; font-size: 1.1rem; }
+#join.entering { opacity: 0.6; pointer-events: none; }
+#join .error:empty { display: none; }
+#join a { color: var(--brass); font-size: 1.1rem; min-block-size: var(--target-size); align-content: center; }
+button.quiet { background: none; color: var(--brass); padding-inline: 0.4rem; font-size: 1.05rem; }
+
+/* The bell board of the house (same one as the TV): each bell is a room calling for people. */
+.open-houses { display: grid; gap: 0.6rem; }
+.open-houses header { display: flex; align-items: center; justify-content: space-between; border-block-end: 0.35rem solid #4a3020; }
+.open-houses h2 { font-size: 1.6rem; }
+.open-houses p { margin: 0; font-size: 1.1rem; text-wrap: pretty; }
+.open-houses p:empty { display: none; }
+/* Fixed to about 4 rows: the code below must stay reachable however many houses there are. */
+.houses { display: grid; gap: 0.5rem; max-block-size: 20rem; overflow-y: auto; }
+.houses:empty { display: none; }
+.house {
+  inline-size: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.1rem 0.8rem;
+  padding: 0.6rem 0.8rem; text-align: start; background: var(--baize); color: var(--enamel);
+}
+.house svg { grid-row: span 2; inline-size: 2rem; block-size: 2.3rem; fill: var(--brass); transform-origin: 50% 0; }
+.house-name { justify-self: start; max-inline-size: 100%; }
+.house-count { grid-column: 2; font-size: 1rem; font-weight: 400; color: var(--muted); }
+.house-enter { grid-area: 1 / 3 / span 2; color: var(--brass); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Rings once, when that house opens (rows are kept between updates). */
+  .house svg { animation: call 0.35s ease-in-out 4 alternate; }
+}
+@keyframes call { from { rotate: -16deg; } to { rotate: 16deg; } }
+
+.code-box summary { min-block-size: var(--target-size); align-content: center; cursor: pointer; font-size: 1.2rem; font-weight: 600; }
+.code-box[open] { display: grid; gap: 0.8rem; }
+.code-box button { margin-block-start: 0.8rem; inline-size: 100%; }
 #join input {
   inline-size: 100%; border: 0; border-radius: 3px; padding: 0.6rem 0.8rem;
   background: var(--enamel); color: var(--ink); font: 600 1.4rem/1.2 Grenze, Georgia, serif;
@@ -19,7 +50,7 @@
 #join #code { font-size: 2.2rem; letter-spacing: 0.25em; text-transform: uppercase; }
 /* :user-invalid = only after the player touched the field, never on page load. */
 #join input:user-invalid { outline: 3px solid var(--alert); }
-#join .error { margin: 0; min-block-size: 1.4em; }
+#join .error { margin: 0; }
 
 /* ---------- In game: full-screen 3D + floating HUD ---------- */
 .play { position: fixed; inset: 0; overflow: hidden; background: #000; }

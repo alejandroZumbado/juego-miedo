@@ -12,6 +12,7 @@ import { characterColor, nameWithTrade } from "../shared/characters.ts";
 import { TvStage } from "./stage.ts";
 import { BellBoard } from "./bells.ts";
 import { NarratorVoice } from "./voice.ts";
+import { OpenDoor } from "./openDoor.ts";
 import { setUpTools } from "./tools.ts";
 import { AudioEngine } from "../audio/engine.ts";
 import { Ambience } from "../audio/ambience.ts";
@@ -38,6 +39,7 @@ const narrator = new NarratorVoice({
   duck: (seconds) => ambience.duck(seconds),
 });
 
+const door = new OpenDoor();
 const stage = createStage();
 const house: { setMap(map: MapPayload): unknown; setView(view: MansionView): void } = stage ?? flatPlan();
 
@@ -63,10 +65,11 @@ async function start(): Promise<void> {
   try {
     const client = createGameClient();
     // Reloading the TV must NOT create a new room: phones would be stranded in the old one.
-    const room = (await session.resume(client)) ?? (await client.create("mansion", { role: "tv" }));
+    const room = (await session.resume(client)) ?? (await client.create("mansion", { role: "tv", open: OpenDoor.remembered() }));
     session.track(room);
     // The TV sits untouched for long stretches; without this it dims/sleeps mid-game.
     void keepScreenOn();
+    door.onToggle = (open) => room.send("abierta", open);
     byId("start").onclick = () => room.send("empezar");
     byId("again").onclick = () => room.send("otraVez");
     setUpTools(byId("tools"), (order) => room.send("monstruo", order));
@@ -147,6 +150,7 @@ function render(view: MansionView): void {
   reveal.sync(view.phase);
   house.setView(view);
   setText("scenario", view.scenarioName);
+  door.sync(view.open);
   byId("tv").dataset.phase = view.phase;
   bells.sync(view.zones);
   renderFacts(view);

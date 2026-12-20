@@ -15,11 +15,12 @@ import { Monster, MONSTER_ORDERS, type MonsterOrder, type Prey } from "../game/m
 import { Narrator } from "../game/narrator.ts";
 import { Ritual, type RitualEvent } from "../game/ritual.ts";
 import { firstFreeCharacter, parseCharacterId } from "../game/characters.ts";
+import { cleanPlayerName } from "../game/playerName.ts";
+import { describeHouse, isListed, type ListingFacts } from "../game/listing.ts";
 import { Chronicle, type GameSummary } from "../game/chronicle.ts";
 import { loadStory, MAX_PLAYERS, StoryProgress, type Story, type StoryWorld } from "../game/story.ts";
 
 const MAX_LOG_LINES = 30;
-const MAX_NAME_LENGTH = 16;
 const CODE_ATTEMPTS = 10;
 // Long enough to unlock the phone, answer a message or reload the page.
 const RECONNECT_SECONDS = 120;
@@ -27,6 +28,13 @@ const RECONNECT_SECONDS = 120;
 const SIMULATION_MS = 50;
 
 type Role = "tv" | "player";
+
+interface JoinOptions {
+  role?: Role;
+  name?: unknown;
+  /** Phone: it picked this room from the open list instead of typing its code. */
+  fromList?: unknown;
+}
 
 /** Private payload sent only to one phone. */
 export interface PrivateUpdate {
@@ -42,7 +50,7 @@ export interface PrivateUpdate {
 }
 
 /**
- * One game session. The TV creates it and narrates; phones join by code.
+ * One game session. The TV creates it and narrates; phones join by code, or from the list if the TV opened it.
  * Server is authoritative: phones only send movement INTENT ("mover"); the
  * server simulates positions and collisions, so a tampered phone can't teleport.
  */
@@ -81,18 +89,31 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   // Latest stick input per player. Server-only: intent is not state anyone else needs.
   private readonly intents = new Map<string, MoveIntent>();
   private tvSessionId: string | null = null;
+  /** False while the TV is reconnecting: it keeps its seat, but nobody can start the game. */
+  private tvConnected = false;
+  /** Last listing published, to publish only real changes. */
+  private listingKey = "";
 
-  async onCreate(): Promise<void> {
+  /** @param options.open from the TV. Anything but `true` = code only, so nothing gets listed by accident. */
+  async onCreate(options: { open?: unknown } = {}): Promise<void> {
+    // Hidden until the TV is really inside (updateListing).
+    this.setPrivate(true);
     this.roomId = await this.uniqueRoomCode();
     this.scenario = loadScenario();
     this.story = loadStory(this.scenario);
     this.spots = buildSearchSpots(this.scenario);
     this.searches = new SearchTracker(this.clock);
     this.setState(this.buildInitialState());
+    this.state.open = options.open === true;
     this.prepareGame();
     this.map = buildMapPayload(this.scenario, this.lockedDoors);
 
     this.onMessage("empezar", (client) => this.handleStart(client));
+    this.onMessage("abierta", (client, open: unknown) => {
+      if (client.sessionId !== this.tvSessionId || typeof open !== "boolean") return;
+      this.state.open = open;
+      this.updateListing();
+    });
     this.onMessage("otraVez", (client) => this.handlePlayAgain(client));
     this.onMessage("mover", (client, message: unknown) => this.handleMove(client, message));
     this.onMessage("buscar", (client) => this.handleSearch(client));
@@ -116,9 +137,10 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.setSimulationInterval((deltaMs) => this.simulate(deltaMs / 1000), SIMULATION_MS);
   }
 
-  onJoin(client: Client, options: { role?: Role; name?: unknown } = {}): void {
-    if (options.role === "tv") return this.joinTv(client);
-    this.joinPlayer(client, options.name);
+  onJoin(client: Client, options: JoinOptions = {}): void {
+    if (options.role === "tv") this.joinTv(client);
+    else this.joinPlayer(client, options);
+    this.updateListing();
   }
 
   /**
@@ -137,11 +159,17 @@ export class MansionRoom extends Room<{ state: MansionState }> {
       player.connected = false;
       this.narrate(`${player.name} se desvanece entre las sombras…`);
     }
+    if (client.sessionId === this.tvSessionId) this.tvConnected = false;
+    this.updateListing();
     // Same sessionId comes back on reconnect, so tvSessionId / players map stay valid.
     this.allowReconnection(client, RECONNECT_SECONDS);
   }
 
   onReconnect(client: Client): void {
+    if (client.sessionId === this.tvSessionId) {
+      this.tvConnected = true;
+      this.updateListing();
+    }
     const player = this.state.players.get(client.sessionId);
     if (!player) return;
     player.connected = true;
@@ -155,6 +183,8 @@ export class MansionRoom extends Room<{ state: MansionState }> {
       // Room keeps running so phones don't lose progress; a TV that comes back
       // late (after the window) has to create a new room for now.
       this.tvSessionId = null;
+      this.tvConnected = false;
+      this.updateListing();
       this.narrate("La pantalla principal se desconectó.");
       return;
     }
@@ -166,6 +196,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.narrate(`${player.name} abandona la mansión.`);
     this.state.players.delete(client.sessionId);
     this.hidden.removePlayer(client.sessionId);
+    this.updateListing();
   }
 
   // ---------- join ----------
@@ -174,12 +205,15 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     // One narrator screen per room: the TV drives the game, two would conflict.
     if (this.tvSessionId) throw new Error("Ya hay una pantalla principal en esta sala.");
     this.tvSessionId = client.sessionId;
+    this.tvConnected = true;
   }
 
-  private joinPlayer(client: Client, rawName: unknown): void {
+  private joinPlayer(client: Client, options: JoinOptions): void {
     if (this.state.players.size >= MAX_PLAYERS) throw new Error("La sala está llena.");
-    const name = typeof rawName === "string" ? rawName.trim().slice(0, MAX_NAME_LENGTH) : "";
-    if (!name) throw new Error("Falta el nombre del jugador.");
+    // The list on that phone may be a moment old: the game started or the TV closed the door meanwhile.
+    if (options.fromList === true && !isListed(this.listingFacts())) throw new Error("Esa casa ya cerró sus puertas.");
+    const name = cleanPlayerName(options.name);
+    if (!name) throw new Error("Escribe un nombre con letras o números.");
 
     const player = new PlayerState();
     player.name = name;
@@ -222,6 +256,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     if (this.state.players.size === 0) return this.narrate("Aún no ha llegado nadie a la mansión.");
     this.state.phase = "explorando";
     this.scares = new ScareDirector(this.scenario.zonas);
+    this.updateListing();
     this.announce(this.narrator.line("inicio"));
     this.sendObjective();
   }
@@ -230,6 +265,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   private handlePlayAgain(client: Client): void {
     if (client.sessionId !== this.tvSessionId || (this.state.phase !== "perdida" && this.state.phase !== "ganada")) return;
     this.prepareGame();
+    this.updateListing();
     this.narrate("La casa vuelve a cerrar sus puertas.");
     this.sendPrivateToAll();
   }
@@ -552,6 +588,35 @@ export class MansionRoom extends Room<{ state: MansionState }> {
       if (this.state.players.get(client.sessionId)?.zone === zoneId) client.send("susto", event);
     }
     this.sendToTv("campana", zoneId);
+  }
+
+  // ---------- list of open rooms ----------
+
+  private listingFacts(): ListingFacts {
+    return {
+      open: this.state.open,
+      tvConnected: this.tvConnected,
+      inLobby: this.state.phase === "espera",
+      names: [...this.state.players.values()].map((p) => p.name),
+      maxPlayers: MAX_PLAYERS,
+    };
+  }
+
+  /**
+   * Call after anything that changes who can enter. Colyseus' "private" only hides the room from
+   * the list: the code and the QR keep working. Not `lock()`: that would also refuse the code.
+   */
+  private updateListing(): void {
+    const facts = this.listingFacts();
+    const listing = { private: !isListed(facts), metadata: describeHouse(facts) };
+    const key = JSON.stringify(listing);
+    if (key === this.listingKey) return;
+    this.listingKey = key;
+    this.setMatchmaking(listing).catch((err: unknown) => {
+      // Retried on the next change; the game itself doesn't depend on the list.
+      this.listingKey = "";
+      console.error("No se pudo actualizar la lista de salas:", err);
+    });
   }
 
   // ---------- helpers ----------

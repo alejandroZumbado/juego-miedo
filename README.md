@@ -17,7 +17,8 @@ cd client && npm install && npm run dev
 ```
 1. En la PC/TV abrir `http://localhost:5173/tv.html` → muestra código y QR.
 2. Celulares en el mismo Wi-Fi escanean el QR (o abren `http://<IP-PC>:5173` y ponen el código).
-3. Si los celulares no conectan: permitir Node en el firewall de Windows (puertos 5173 y 2567).
+3. Sin código: `http://<IP-PC>:5173` lista las salas con "Casa abierta" marcada en la TV. Probar la lista: `npm run probar:lista` en `client/`.
+4. Si los celulares no conectan: permitir Node en el firewall de Windows (puertos 5173 y 2567).
 
 ## Chequeo de tipos
 ```bash

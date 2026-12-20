@@ -1,11 +1,14 @@
-import { defineServer, defineRoom, listen } from "colyseus";
+import { defineServer, defineRoom, listen, LobbyRoom } from "colyseus";
 import { MansionRoom } from "./rooms/MansionRoom.ts";
 
 const PORT = Number(process.env.PORT ?? 2567);
 
 const server = defineServer({
   rooms: {
-    mansion: defineRoom(MansionRoom),
+    // Tells the "lobby" whenever a room opens, closes or changes its listing (game/listing.ts).
+    mansion: defineRoom(MansionRoom).enableRealtimeListing(),
+    // Colyseus' own live list of rooms that aren't private; phones join it while choosing where to enter.
+    lobby: defineRoom(LobbyRoom),
   },
 });
 

@@ -13,13 +13,29 @@
   <main>
     <form id="join">
       <h1>Entrar a la mansión</h1>
-      <!-- Code = 4 letters (server/src/game/roomCode.ts). Identifier, so no autocorrect; JS uppercases it. -->
-      <label>Código que sale en la TV <input id="code" minlength="4" maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off"
-        autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="join-error" required /></label>
       <label>Tu nombre <input id="name" maxlength="16" autocomplete="nickname" autocapitalize="words"
-        autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="join-error" required /></label>
-      <button id="join-submit" type="submit">Entrar</button>
+        autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="join-error" required /></label>
       <p id="join-error" class="error" role="status"></p>
+      <!-- Hidden when coming from the TV's QR: that phone already knows its house. -->
+      <section id="open-houses" class="open-houses" aria-labelledby="houses-title">
+        <header>
+          <h2 id="houses-title">Casas abiertas</h2>
+          <button id="houses-refresh" type="button" class="quiet">Actualizar</button>
+        </header>
+        <p id="houses-status" class="muted" role="status"></p>
+        <!-- Above the list: houses open and close all the time, and below it a tap could land on the wrong one. -->
+        <button id="play-now" type="button" hidden>Jugar ya</button>
+        <ul id="houses" class="houses"></ul>
+        <p id="houses-empty" hidden>Ninguna casa abierta ahora mismo. Abre la tuya: entra en <strong id="tv-url"></strong> desde una TV o computadora.</p>
+      </section>
+      <details id="code-box" class="code-box">
+        <summary>Tengo un código</summary>
+        <!-- Code = 4 letters (server/src/game/roomCode.ts). Identifier, so no autocorrect; JS uppercases it. -->
+        <label>Código que sale en la TV <input id="code" minlength="4" maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off"
+          autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="join-error" /></label>
+        <button id="join-submit" type="submit">Entrar con el código</button>
+      </details>
+      <a id="see-houses" href="/" hidden>Ver casas abiertas</a>
     </form>
 
     <!-- In-game: full-screen 3D view with the HUD floating on top (see .play in main.css). -->
@@ -68,6 +84,9 @@
       </div>
     </section>
   </main>
+  <template id="bell-icon">
+    <svg viewBox="0 0 30 34" aria-hidden="true"><path d="M14 0h2v5c5 1 7 5 7 10 0 6 2 8 5 11H2c3-3 5-5 5-11 0-5 2-9 7-10z" /><circle cx="15" cy="29.5" r="3.5" /></svg>
+  </template>
   <script type="module" src="/src/phone/main.ts"></script>
 </body>
 </html>

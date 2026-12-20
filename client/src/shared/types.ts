@@ -58,6 +58,8 @@ export interface MansionView {
   log: string[];
   /** Ids (see MapPayload.puertas) of doors still closed with a key. */
   lockedDoors: string[];
+  /** The TV's choice: strangers can find this room in the list. */
+  open: boolean;
 }
 
 /** Mirror of server PrivateUpdate: only ever sent to its owner. */

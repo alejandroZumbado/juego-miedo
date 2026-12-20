@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { createGameClient, joinErrorMessage } from "../shared/net.ts";
+import { createGameClient } from "../shared/net.ts";
 import { byId } from "../shared/dom.ts";
 import { SavedSession } from "../shared/session.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
@@ -8,54 +8,29 @@ import { setSanity } from "../shared/sanity.ts";
 import { InventoryPanel } from "./inventory.ts";
 import { RitualPanel } from "./ritual.ts";
 import { PhonePlay } from "./play.ts";
+import { Entry } from "./entry.ts";
 import { CastPanel } from "./cast.ts";
 import { MySummary } from "./mySummary.ts";
 import type { GameSummary, MansionView, PrivateUpdate } from "../shared/types.ts";
 
-const joinForm = byId<HTMLFormElement>("join");
-const codeInput = byId<HTMLInputElement>("code");
-const nameInput = byId<HTMLInputElement>("name");
-const joinError = byId("join-error");
-const joinSubmit = byId<HTMLButtonElement>("join-submit");
 const game = byId("game");
 const connection = byId("conn");
 const session = new SavedSession("juego-miedo:jugador");
 let play: PhonePlay | null = null;
 
-// QR on the TV opens ?sala=CODE so the player only types their name.
-codeInput.value = new URLSearchParams(location.search).get("sala")?.toUpperCase() ?? "";
-
-joinForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  // A double tap would send two joins = two seats for the same person.
-  // Check the flag too: a disabled button doesn't stop every submit path (e.g. requestSubmit).
-  if (joinSubmit.disabled) return;
-  joinError.textContent = "";
-  joinSubmit.disabled = true;
-  try {
-    const room = await createGameClient().joinById(codeInput.value.trim().toUpperCase(), {
-      role: "player",
-      name: nameInput.value.trim(),
-    });
-    startGame(room);
-  } catch (err) {
-    joinError.textContent = await joinErrorMessage(err);
-  } finally {
-    joinSubmit.disabled = false;
-  }
-});
+const entry = new Entry(createGameClient(), (room) => startGame(room));
 
 /** On page load: rejoin the previous seat if the page was reloaded or discarded. */
 async function tryResume(): Promise<void> {
-  if (!session.load()) return;
-  joinError.textContent = "Volviendo a tu partida…";
+  if (!session.load()) return entry.show();
+  entry.say("Volviendo a tu partida…");
   const room = await session.resume(createGameClient());
-  joinError.textContent = room ? "" : "Tu partida anterior ya terminó. Entra de nuevo.";
   if (room) startGame(room);
+  else entry.show("Tu partida anterior ya terminó. Entra de nuevo.");
 }
 
 function startGame(room: Room): void {
-  joinForm.hidden = true;
+  entry.hide();
   game.hidden = false;
   session.track(room);
   void keepScreenOn();
@@ -110,8 +85,7 @@ function startGame(room: Room): void {
     current.dispose();
     if (play === current) play = null;
     game.hidden = true;
-    joinForm.hidden = false;
-    joinError.textContent = "Saliste de la sala.";
+    entry.show("Saliste de la sala.");
   });
 
   // Ask for our private data only now that the handler above exists.
