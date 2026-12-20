@@ -1,7 +1,8 @@
 import type { Client, Room } from "@colyseus/sdk";
 import { byId } from "../shared/dom.ts";
-import { joinErrorMessage } from "../shared/net.ts";
+import { joinErrorMessage, KICKED_MESSAGE, wasKicked } from "../shared/net.ts";
 import { OpenHouses, type OpenHouse } from "../shared/openHouses.ts";
+import { deviceId } from "./deviceId.ts";
 import { byMostPlayers, HouseBoard } from "./houseBoard.ts";
 
 /**
@@ -88,20 +89,23 @@ export class Entry {
   private async enterOpen(houses: readonly OpenHouse[]): Promise<void> {
     if (!this.name.reportValidity()) return;
     await this.exclusively(async () => {
+      let kicked = false;
       for (const { code } of houses) {
         try {
           return this.onJoined(await this.join(code, true));
         } catch (err) {
+          kicked ||= wasKicked(err);
           console.warn(`No se pudo entrar en la casa ${code}:`, err);
         }
       }
-      this.say(navigator.onLine ? "Esa casa se llenó o cerró justo ahora. Elige otra." : "No tienes internet.");
+      if (kicked) this.say(KICKED_MESSAGE);
+      else this.say(navigator.onLine ? "Esa casa se llenó o cerró justo ahora. Elige otra." : "No tienes internet.");
       this.houses.refresh();
     });
   }
 
   private join(code: string, fromList: boolean): Promise<Room> {
-    return this.client.joinById(code, { role: "player", name: this.name.value.trim(), fromList });
+    return this.client.joinById(code, { role: "player", name: this.name.value.trim(), fromList, device: deviceId() });
   }
 
   /** A double tap would send two joins = two seats for the same person. */

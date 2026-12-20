@@ -19,6 +19,14 @@ function serverUrl(): string {
   return `${protocol}://${location.hostname}:${SERVER_PORT}`;
 }
 
+/** The TV put this phone out of the room, now or before. Keep equal to KICKED_CODE in server/src/game/doorkeeper.ts. */
+export const KICKED = 4100;
+export const KICKED_MESSAGE = "Te sacaron de esta casa. Puedes entrar en otra.";
+
+export function wasKicked(err: unknown): boolean {
+  return (err as { code?: unknown } | null)?.code === KICKED;
+}
+
 // Colyseus' "that room doesn't exist or is full" (MATCHMAKE_INVALID_ROOM_ID).
 const NO_SUCH_ROOM = 522;
 

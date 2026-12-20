@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { createGameClient } from "../shared/net.ts";
+import { createGameClient, KICKED, KICKED_MESSAGE } from "../shared/net.ts";
 import { byId } from "../shared/dom.ts";
 import { SavedSession } from "../shared/session.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
@@ -79,13 +79,13 @@ function startGame(room: Room): void {
     current.onReconnect();
     room.send("listo");
   });
-  room.onLeave(() => {
+  room.onLeave((code) => {
     // Final leave (window expired or kicked): the token is useless now.
     session.clear();
     current.dispose();
     if (play === current) play = null;
     game.hidden = true;
-    entry.show("Saliste de la sala.");
+    entry.show(code === KICKED ? KICKED_MESSAGE : "Saliste de la sala.");
   });
 
   // Ask for our private data only now that the handler above exists.

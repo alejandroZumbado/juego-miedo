@@ -28,6 +28,15 @@ button.small[aria-pressed="true"] { background: var(--brass); color: var(--ink);
 .players:has(li:nth-child(7)) .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.1; }
 .players:has(li:nth-child(7)) .room { grid-column: 2; justify-self: start; font-size: 0.9rem; line-height: 1.1; }
 .players:has(li:nth-child(7)) .doing { display: none; }
+/* Lobby only (the server refuses it later). Negative margin: a target bigger than the line without pushing the lines apart. */
+.players .kick { display: none; min-block-size: 0; margin-block: -0.3rem; padding: 0.1rem 0.5rem; background: none; color: var(--muted); font-size: 1.4rem; line-height: 1.1; }
+.players .kick:is(:hover, :focus-visible) { color: var(--alert); }
+.tv[data-phase="espera"] .players .kick { display: block; }
+.kick-dialog { max-inline-size: 26rem; padding: 1.4rem 1.6rem; border: 0; border-block-start: 0.4rem solid var(--oxblood); border-radius: 3px; background: var(--baize-deep); color: var(--enamel); }
+.kick-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.kick-dialog p { margin-block: 0.6rem 1.2rem; }
+.kick-dialog form { display: flex; justify-content: end; align-items: center; gap: 0.8rem; }
+.danger { background: var(--oxblood); color: var(--enamel); }
 .swatch { inline-size: 0.8em; block-size: 0.8em; border-radius: 50%; }
 
 /* ---------- Lobby: getting people in, with the house waiting beside it ---------- */
@@ -39,7 +48,9 @@ button.small[aria-pressed="true"] { background: var(--brass); color: var(--ink);
 .tv[data-phase="espera"] h1 { font-size: 2.8rem; }
 .tv[data-phase="espera"] .code { font-size: 3rem; }
 .tv[data-phase="espera"] .players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.9rem; }
-.tv[data-phase="espera"] .players li { grid-template-columns: auto minmax(0, 1fr); padding-block: 0.1rem; }
+.tv[data-phase="espera"] .players li { grid-template-columns: auto minmax(0, 1fr) auto; padding-block: 0.1rem; }
+/* 7+ players on a 720p TV: the list needs the height more than the QR. */
+.tv[data-phase="espera"]:has(.players li:nth-child(7)) #qr { inline-size: min(100%, 26dvh, 30rem) !important; }
 .tv[data-phase="espera"] .players :is(.sanity, .room, .doing) { display: none; }
 /* Stopping strangers only matters while people are arriving: nobody enters from the list once it starts. */
 .tv:not([data-phase="espera"]) .door { display: none; }

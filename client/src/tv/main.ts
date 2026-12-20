@@ -13,6 +13,7 @@ import { TvStage } from "./stage.ts";
 import { BellBoard } from "./bells.ts";
 import { NarratorVoice } from "./voice.ts";
 import { OpenDoor } from "./openDoor.ts";
+import { KickDialog } from "./kick.ts";
 import { setUpTools } from "./tools.ts";
 import { AudioEngine } from "../audio/engine.ts";
 import { Ambience } from "../audio/ambience.ts";
@@ -40,6 +41,7 @@ const narrator = new NarratorVoice({
 });
 
 const door = new OpenDoor();
+const kick = new KickDialog();
 const stage = createStage();
 const house: { setMap(map: MapPayload): unknown; setView(view: MansionView): void } = stage ?? flatPlan();
 
@@ -70,6 +72,7 @@ async function start(): Promise<void> {
     // The TV sits untouched for long stretches; without this it dims/sleeps mid-game.
     void keepScreenOn();
     door.onToggle = (open) => room.send("abierta", open);
+    kick.onKick = (sessionId) => room.send("sacar", sessionId);
     byId("start").onclick = () => room.send("empezar");
     byId("again").onclick = () => room.send("otraVez");
     setUpTools(byId("tools"), (order) => room.send("monstruo", order));
@@ -164,7 +167,7 @@ function render(view: MansionView): void {
   const playersKey = players.map(([id, p]) => id + playerText(view, p)).join("|");
   if (playersKey !== lastPlayersKey) {
     lastPlayersKey = playersKey;
-    byId("players").replaceChildren(...players.map(([, p]) => playerLine(view, p)));
+    byId("players").replaceChildren(...players.map(([id, p]) => playerLine(view, id, p)));
   }
 
   const logKey = view.log.join("\n");
@@ -232,7 +235,7 @@ function roomText(view: MansionView, p: PlayerView): string {
 }
 
 /** Text line with a swatch of the player's color in the house, so the table can match names to figures. */
-function playerLine(view: MansionView, p: PlayerView): HTMLLIElement {
+function playerLine(view: MansionView, id: string, p: PlayerView): HTMLLIElement {
   const line = el("li", "", p.connected ? "" : "muted");
   line.classList.toggle("in-danger", inDanger(view, p));
   const swatch = el("span", "", "swatch");
@@ -240,7 +243,7 @@ function playerLine(view: MansionView, p: PlayerView): HTMLLIElement {
   swatch.setAttribute("aria-hidden", "true");
   const sanity = el("div", "", "sanity");
   setSanity(sanity, p.sanity);
-  line.append(swatch, el("span", nameWithTrade(p), "name"), el("span", roomText(view, p), "room"), el("span", p.doing, "doing"), sanity);
+  line.append(swatch, el("span", nameWithTrade(p), "name"), kick.button(id, p.name), el("span", roomText(view, p), "room"), el("span", p.doing, "doing"), sanity);
   return line;
 }
 

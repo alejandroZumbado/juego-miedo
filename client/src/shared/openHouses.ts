@@ -41,7 +41,8 @@ export class OpenHouses {
     private readonly onChange: () => void,
   ) {
     addEventListener("online", () => this.running && !this.lobby && this.start());
-    addEventListener("offline", () => this.running && !this.lobby && this.start());
+    // Even with a lobby: its dead connection can take minutes to notice, showing houses nobody can reach.
+    addEventListener("offline", () => this.running && this.start());
   }
 
   start(): void {

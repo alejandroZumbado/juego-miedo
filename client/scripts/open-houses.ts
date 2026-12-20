@@ -2,6 +2,8 @@
  * Check of the list of open rooms (needs the server running: preview "server" or `npm run dev` in server/).
  * Run: `npm run probar:lista` (from client/). Exit code 0 = all good.
  */
+import blocked from "../../server/src/data/nombres-bloqueados.json" with { type: "json" };
+import { cleanPlayerName } from "../../server/src/game/playerName.ts";
 import { Client, type Room, type RoomAvailable } from "@colyseus/sdk";
 
 const URL = process.env.SERVIDOR ?? "http://localhost:2567";
@@ -40,10 +42,11 @@ function mute(room: Room): Room {
 }
 
 const createTv = async (options: object = {}) => mute(await new Client(URL).create("mansion", { role: "tv", ...options }));
-const enter = async (code: string, name: string, fromList = false) => mute(await new Client(URL).joinById(code, { name, fromList }));
-const refusal = async (code: string, name: string, fromList = false): Promise<string | null> => {
+const enter = async (code: string, name: string, fromList = false, device?: string) =>
+  mute(await new Client(URL).joinById(code, { name, fromList, device }));
+const refusal = async (code: string, name: string, fromList = false, device?: string): Promise<string | null> => {
   try {
-    await (await enter(code, name, fromList)).leave();
+    await (await enter(code, name, fromList, device)).leave();
     return null;
   } catch (err) {
     return err instanceof Error ? err.message : String(err);
@@ -96,6 +99,50 @@ const second = await createTv({ open: true });
 await until("otra sala abierta sale", () => list.has(second.roomId));
 await second.leave();
 await until("si la TV se va, no queda fantasma", () => !list.has(second.roomId));
+
+// ---------- names ----------
+const passes = blocked._casos_que_deben_pasar.filter((name) => cleanPlayerName(name) !== name);
+check(passes.length === 0, `nombres normales pasan sin cambios ${passes}`);
+const slips = [...blocked._casos_que_deben_bloquearse, "p\u200Buta", "$hit", "ＰＵＴＡ", "Coño"].filter((name) => cleanPlayerName(name) !== "Huésped");
+check(slips.length === 0, `nombres ofensivos quedan en "Huésped" ${slips}`);
+
+// ---------- putting a player out ----------
+const DEVICE = { eva: "e".repeat(32), leo: "1".repeat(32), mia: "a".repeat(32) };
+const inn = await createTv({ open: true });
+const names = () => Object.values((inn.state.toJSON() as { players: Record<string, { name: string }> }).players).map((p) => p.name).join();
+const eva = await enter(inn.roomId, "puta", true, DEVICE.eva);
+const leo = await enter(inn.roomId, "m1erda", true, DEVICE.leo);
+await until("dos nombres bloqueados se distinguen, también en la lista", () => names() === "Huésped,Huésped 2" && list.get(inn.roomId)?.metadata.anfitrion === "Huésped");
+check(!JSON.stringify(inn.state.toJSON()).includes(DEVICE.eva), "el id del celular no está en el estado público");
+leo.send("sacar", eva.sessionId);
+inn.send("sacar", null);
+await new Promise((r) => setTimeout(r, 500));
+check(names() === "Huésped,Huésped 2", "un celular no puede sacar a nadie");
+let closedWith = 0;
+eva.onLeave((closeCode) => (closedWith = closeCode));
+const evaToken = eva.reconnectionToken;
+inn.send("sacar", eva.sessionId);
+await until("la TV saca a un jugador y su celular lo sabe", () => names() === "Huésped 2" && closedWith === 4100);
+const reconnected = await new Client(URL).reconnect(evaToken).then(() => true, () => false);
+check(!reconnected, "sacada: recargar no devuelve su asiento");
+check((await refusal(inn.roomId, "Eva", true, DEVICE.eva))?.includes("Te sacaron") === true, "sacada: no vuelve por la lista");
+check((await refusal(inn.roomId, "Eva", false, DEVICE.eva))?.includes("Te sacaron") === true, "sacada: no vuelve con el código");
+check((await refusal(inn.roomId, "Eva")) !== null, "sacada: tampoco escondiendo el id");
+check((await refusal(code, "Eva", false, DEVICE.eva)) === null, "sacada: sí entra en otra casa");
+check((await refusal(inn.roomId, "Mia", true, DEVICE.mia)) === null, "los demás siguen entrando");
+leo.reconnection.enabled = false;
+const leoToken = leo.reconnectionToken;
+(leo.connection as unknown as { close(code: number): void }).close(4010);
+await new Promise((r) => setTimeout(r, 1000));
+inn.send("sacar", leo.sessionId);
+await until("saca también a quien está sin conexión", () => names() === "");
+check(!(await new Client(URL).reconnect(leoToken).then(() => true, () => false)), "y ya no recupera su asiento");
+const mia = await enter(inn.roomId, "Mia", false, DEVICE.mia);
+inn.send("empezar");
+await until("empieza", () => (inn.state.toJSON() as { phase: string }).phase === "explorando");
+inn.send("sacar", mia.sessionId);
+await new Promise((r) => setTimeout(r, 500));
+check(names() === "Mia", "con la partida empezada no se puede sacar");
 
 console.log(failures === 0 ? "TODO OK" : `${failures} fallos`);
 process.exit(failures === 0 ? 0 : 1);

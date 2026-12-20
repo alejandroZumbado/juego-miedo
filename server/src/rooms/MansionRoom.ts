@@ -1,4 +1,4 @@
-import { Room, matchMaker, type Client } from "colyseus";
+import { Room, ServerError, matchMaker, type Client } from "colyseus";
 import { MansionState, MonsterState, PlayerState, RitualState, ZoneState } from "../state.ts";
 import { loadScenario, spawnPoint, zoneAt, type Scenario } from "../game/scenario.ts";
 import { HiddenState } from "../game/hiddenState.ts";
@@ -16,6 +16,7 @@ import { Narrator } from "../game/narrator.ts";
 import { Ritual, type RitualEvent } from "../game/ritual.ts";
 import { firstFreeCharacter, parseCharacterId } from "../game/characters.ts";
 import { cleanPlayerName } from "../game/playerName.ts";
+import { Doorkeeper, KICKED_CODE } from "../game/doorkeeper.ts";
 import { describeHouse, isListed, type ListingFacts } from "../game/listing.ts";
 import { Chronicle, type GameSummary } from "../game/chronicle.ts";
 import { loadStory, MAX_PLAYERS, StoryProgress, type Story, type StoryWorld } from "../game/story.ts";
@@ -34,6 +35,8 @@ interface JoinOptions {
   name?: unknown;
   /** Phone: it picked this room from the open list instead of typing its code. */
   fromList?: unknown;
+  /** Phone: its own random id, so the TV can keep it out (game/doorkeeper.ts). */
+  device?: unknown;
 }
 
 /** Private payload sent only to one phone. */
@@ -91,6 +94,9 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   private tvSessionId: string | null = null;
   /** False while the TV is reconnecting: it keeps its seat, but nobody can start the game. */
   private tvConnected = false;
+  private readonly doorkeeper = new Doorkeeper();
+  /** Seats kept for phones that dropped, by sessionId: putting one out must also give up its seat. */
+  private readonly keptSeats = new Map<string, ReturnType<MansionRoom["allowReconnection"]>>();
   /** Last listing published, to publish only real changes. */
   private listingKey = "";
 
@@ -114,6 +120,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
       this.state.open = open;
       this.updateListing();
     });
+    this.onMessage("sacar", (client, sessionId: unknown) => this.handleKick(client, sessionId));
     this.onMessage("otraVez", (client) => this.handlePlayAgain(client));
     this.onMessage("mover", (client, message: unknown) => this.handleMove(client, message));
     this.onMessage("buscar", (client) => this.handleSearch(client));
@@ -148,6 +155,8 @@ export class MansionRoom extends Room<{ state: MansionState }> {
    * and all data: phones drop constantly and losing the inventory ruins a game.
    */
   onDrop(client: Client): void {
+    // Put out by the TV: no seat to keep. Colyseus calls onLeave next.
+    if (client.sessionId !== this.tvSessionId && !this.state.players.has(client.sessionId)) return;
     // Otherwise the last stick input keeps the player walking into a wall while offline.
     this.intents.delete(client.sessionId);
     // A search needs you present for its whole duration; an offline phone can't keep watch.
@@ -162,10 +171,11 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     if (client.sessionId === this.tvSessionId) this.tvConnected = false;
     this.updateListing();
     // Same sessionId comes back on reconnect, so tvSessionId / players map stay valid.
-    this.allowReconnection(client, RECONNECT_SECONDS);
+    this.keptSeats.set(client.sessionId, this.allowReconnection(client, RECONNECT_SECONDS));
   }
 
   onReconnect(client: Client): void {
+    this.keptSeats.delete(client.sessionId);
     if (client.sessionId === this.tvSessionId) {
       this.tvConnected = true;
       this.updateListing();
@@ -179,6 +189,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
 
   /** Final leave: consented exit or reconnection window expired. */
   onLeave(client: Client): void {
+    this.keptSeats.delete(client.sessionId);
     if (client.sessionId === this.tvSessionId) {
       // Room keeps running so phones don't lose progress; a TV that comes back
       // late (after the window) has to create a new room for now.
@@ -188,14 +199,20 @@ export class MansionRoom extends Room<{ state: MansionState }> {
       this.narrate("La pantalla principal se desconectó.");
       return;
     }
-    this.intents.delete(client.sessionId);
-    this.searches.cancel(client.sessionId);
-    this.releaseMonster(client.sessionId);
-    const player = this.state.players.get(client.sessionId);
+    this.removePlayer(client.sessionId);
+  }
+
+  /** Everything a player leaves behind. No-op if already gone (put out by the TV, then disconnected). */
+  private removePlayer(sessionId: string): void {
+    this.intents.delete(sessionId);
+    this.searches.cancel(sessionId);
+    this.releaseMonster(sessionId);
+    this.doorkeeper.left(sessionId);
+    const player = this.state.players.get(sessionId);
     if (!player) return;
     this.narrate(`${player.name} abandona la mansión.`);
-    this.state.players.delete(client.sessionId);
-    this.hidden.removePlayer(client.sessionId);
+    this.state.players.delete(sessionId);
+    this.hidden.removePlayer(sessionId);
     this.updateListing();
   }
 
@@ -209,10 +226,14 @@ export class MansionRoom extends Room<{ state: MansionState }> {
   }
 
   private joinPlayer(client: Client, options: JoinOptions): void {
+    // First, and for the code too: whoever was put out should hear that, not "full" or "closed".
+    if (!this.doorkeeper.mayEnter(options.device)) {
+      throw new ServerError(KICKED_CODE, "Te sacaron de esta casa. Puedes entrar en otra.");
+    }
     if (this.state.players.size >= MAX_PLAYERS) throw new Error("La sala está llena.");
     // The list on that phone may be a moment old: the game started or the TV closed the door meanwhile.
     if (options.fromList === true && !isListed(this.listingFacts())) throw new Error("Esa casa ya cerró sus puertas.");
-    const name = cleanPlayerName(options.name);
+    const name = cleanPlayerName(options.name, [...this.state.players.values()].map((p) => p.name));
     if (!name) throw new Error("Escribe un nombre con letras o números.");
 
     const player = new PlayerState();
@@ -227,10 +248,23 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     player.hasChosen = false;
     this.state.players.set(client.sessionId, player);
     this.hidden.addPlayer(client.sessionId);
+    this.doorkeeper.entered(client.sessionId, options.device);
 
     // No private send here: it can arrive before the phone registers its handler
     // and get dropped. The phone asks with "listo" once it's listening.
     this.narrate(`${name} cruza la puerta de la mansión.`);
+  }
+
+  /** The TV puts a player out for good. Lobby only: mid-game they may carry items the story needs. */
+  private handleKick(client: Client, sessionId: unknown): void {
+    if (client.sessionId !== this.tvSessionId || this.state.phase !== "espera") return;
+    if (typeof sessionId !== "string" || !this.state.players.has(sessionId)) return;
+    this.doorkeeper.ban(sessionId);
+    // Before closing: a phone that never answers the close would otherwise stay on the board.
+    this.removePlayer(sessionId);
+    const keptSeat = this.keptSeats.get(sessionId);
+    if (keptSeat && "reject" in keptSeat) keptSeat.reject(false);
+    this.clients.getById(sessionId)?.leave(KICKED_CODE);
   }
 
   private takenCharacters(): Set<string> {

@@ -1,0 +1,8 @@
+{
+  "_regla": "1) minusculas, sin acentos (ñ->n); 2) 0->o 1->i 3->e 4->a 5->s 7->t @->a $->s; 3) 'palabras': bloquea si una palabra del nombre (separada por lo que no es letra) es igual, tambien en plural con s/es; 4) 'fragmentos': quitar todo lo que no es letra y bloquear si aparece en cualquier parte, probando tambien con letras repetidas reducidas a una en AMBOS lados. Nombre bloqueado = nombre por defecto del juego, sin acusar al jugador. Se aplica al guardar y al mostrar.",
+  "_por_que": "'palabras' lleva las cortas que viven dentro de nombres normales (ano en Mariano, culo en calculo, rape en grape, cock en peacock).",
+  "palabras": ["ano", "culo", "puta", "puto", "pija", "pito", "polla", "verga", "coño", "teta", "pene", "rape", "cock", "dick", "cunt", "ass", "cum", "fag", "nazi", "hitler", "porn", "porno", "sex", "sexo", "marica", "zorra", "perra", "negrata", "spic", "kike", "coon", "tit", "penis", "vagina", "anal", "cp"],
+  "fragmentos": ["mierda", "pendejo", "cabron", "maricon", "hijueputa", "hijoputa", "hijodeputa", "gonorrea", "malparid", "carepicha", "chupala", "violador", "pedofil", "fuck", "shit", "bitch", "nigger", "nigga", "faggot", "whore", "asshole", "pussy", "rapist", "pedophil", "motherf", "siegheil", "heilhitler", "killyourself"],
+  "_casos_que_deben_pasar": ["Mariano", "Ana", "Cassandra", "Peacock", "Grape", "Titan", "Dickens", "Essex", "Conor", "Calculo", "Hancock", "Susana", "Analia", "Penelope"],
+  "_casos_que_deben_bloquearse": ["puta", "PUT4", "m1erda", "f.u.c.k", "fuuuck", "Sh1t", "el culo", "putas"]
+}

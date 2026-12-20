@@ -62,6 +62,15 @@
     </aside>
     <ul id="bells" class="bells" aria-label="Campanas de los cuartos"></ul>
   </main>
+  <dialog id="kick" class="kick-dialog" aria-labelledby="kick-title" aria-describedby="kick-help">
+    <h2 id="kick-title"></h2>
+    <p id="kick-help">No podrá volver a entrar en esta casa, ni con el código.</p>
+    <!-- method=dialog: both buttons close it by themselves. The harmless one gets the focus. -->
+    <form method="dialog">
+      <button class="small" autofocus>Dejarlo dentro</button>
+      <button id="kick-yes" class="danger">Sacar</button>
+    </form>
+  </dialog>
   <template id="bell-icon">
     <svg viewBox="0 0 30 34" aria-hidden="true"><path d="M14 0h2v5c5 1 7 5 7 10 0 6 2 8 5 11H2c3-3 5-5 5-11 0-5 2-9 7-10z" /><circle cx="15" cy="29.5" r="3.5" /></svg>
   </template>
