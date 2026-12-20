@@ -6,7 +6,7 @@ import { Client, type Room, type RoomAvailable } from "@colyseus/sdk";
 
 const URL = process.env.SERVIDOR ?? "http://localhost:2567";
 const VERSION = 1;
-const TIMEOUT_MS = 5000;
+const TIMEOUT_MS = 15000; // online, the host proxy takes ~10 s to notice a dropped connection
 let failures = 0;
 
 function check(ok: boolean, what: string): void {
