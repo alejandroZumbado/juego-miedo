@@ -264,7 +264,11 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.removePlayer(sessionId);
     const keptSeat = this.keptSeats.get(sessionId);
     if (keptSeat && "reject" in keptSeat) keptSeat.reject(false);
-    this.clients.getById(sessionId)?.leave(KICKED_CODE);
+    const kicked = this.clients.getById(sessionId);
+    // Said in a message too: Render's proxy swallows the close code, and the phone would only see a
+    // dropped connection ~20 s later and keep trying to come back.
+    kicked?.send("sacado");
+    kicked?.leave(KICKED_CODE);
   }
 
   private takenCharacters(): Set<string> {

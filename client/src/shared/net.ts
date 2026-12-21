@@ -27,6 +27,9 @@ export function wasKicked(err: unknown): boolean {
   return (err as { code?: unknown } | null)?.code === KICKED;
 }
 
+/** Colyseus' answer to a reconnection when the seat is no longer kept (MATCHMAKE_EXPIRED). */
+export const SEAT_EXPIRED = 524;
+
 // Colyseus' "that room doesn't exist or is full" (MATCHMAKE_INVALID_ROOM_ID).
 const NO_SUCH_ROOM = 522;
 

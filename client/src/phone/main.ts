@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { createGameClient, KICKED, KICKED_MESSAGE } from "../shared/net.ts";
+import { createGameClient, KICKED, KICKED_MESSAGE, SEAT_EXPIRED } from "../shared/net.ts";
 import { byId } from "../shared/dom.ts";
 import { SavedSession } from "../shared/session.ts";
 import { keepScreenOn } from "../shared/wakeLock.ts";
@@ -79,14 +79,26 @@ function startGame(room: Room): void {
     current.onReconnect();
     room.send("listo");
   });
-  room.onLeave((code) => {
-    // Final leave (window expired or kicked): the token is useless now.
+  // Final exit, back to the entry screen. Doesn't wait for the connection to close: online that can take
+  // 20 s, and by then this phone may be in another house, so the old room must not touch the page again.
+  const end = (message: string): void => {
+    room.removeAllListeners();
+    room.reconnection.enabled = false;
+    room.leave().catch(() => {});
     session.clear();
     current.dispose();
     if (play === current) play = null;
+    connection.textContent = "";
     game.hidden = true;
-    entry.show(code === KICKED ? KICKED_MESSAGE : "Saliste de la sala.");
+    entry.show(message);
+  };
+  room.onMessage("sacado", () => end(KICKED_MESSAGE));
+  // Online the refusal's close code is lost as well, and the SDK would go on retrying for minutes.
+  room.onError((code) => {
+    if (code === SEAT_EXPIRED) end("Perdiste tu lugar en esta casa. Entra de nuevo.");
   });
+  // Window expired or kicked, when the close code does arrive.
+  room.onLeave((code) => end(code === KICKED ? KICKED_MESSAGE : "Saliste de la sala."));
 
   // Ask for our private data only now that the handler above exists.
   room.send("listo");

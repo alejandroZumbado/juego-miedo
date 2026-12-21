@@ -118,11 +118,12 @@ leo.send("sacar", eva.sessionId);
 inn.send("sacar", null);
 await new Promise((r) => setTimeout(r, 500));
 check(names() === "Huésped,Huésped 2", "un celular no puede sacar a nadie");
-let closedWith = 0;
-eva.onLeave((closeCode) => (closedWith = closeCode));
+// The message, not the close code: that one gets lost behind Render's proxy.
+let told = false;
+eva.onMessage("sacado", () => (told = true));
 const evaToken = eva.reconnectionToken;
 inn.send("sacar", eva.sessionId);
-await until("la TV saca a un jugador y su celular lo sabe", () => names() === "Huésped 2" && closedWith === 4100);
+await until("la TV saca a un jugador y su celular lo sabe", () => names() === "Huésped 2" && told);
 const reconnected = await new Client(URL).reconnect(evaToken).then(() => true, () => false);
 check(!reconnected, "sacada: recargar no devuelve su asiento");
 check((await refusal(inn.roomId, "Eva", true, DEVICE.eva))?.includes("Te sacaron") === true, "sacada: no vuelve por la lista");
