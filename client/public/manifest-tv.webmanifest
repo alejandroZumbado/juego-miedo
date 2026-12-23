@@ -1,0 +1,19 @@
+{
+  "id": "/tv.html",
+  "name": "Juego miedo · TV",
+  "short_name": "Miedo TV",
+  "description": "La pantalla común de la partida: mansión, vela y narrador. Ábrela en una TV o computadora.",
+  "lang": "es",
+  "start_url": "/tv.html",
+  "scope": "/",
+  "display": "fullscreen",
+  "background_color": "#111c18",
+  "theme_color": "#111c18",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,8 +1,9 @@
 import * as THREE from "three";
 
 // Assets still live under /proto/ (where the approved prototype put them); moving them is cosmetic.
-export const TEXTURES_URL = "/proto/textures/";
-export const MODELS_URL = "/proto/models/";
+// BASE_URL, not "/": the itch.io build is served from a sub-folder (vite.config.ts, mode "itch").
+export const TEXTURES_URL = `${import.meta.env.BASE_URL}proto/textures/`;
+export const MODELS_URL = `${import.meta.env.BASE_URL}proto/models/`;
 
 /**
  * Loads one Poly Haven PBR set, named `<id>_diff|nor_gl|arm_1k.jpg` (renamed to this one

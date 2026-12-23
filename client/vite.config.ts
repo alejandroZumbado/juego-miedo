@@ -17,16 +17,28 @@ function lanHost(): string {
   return "localhost";
 }
 
-export default defineConfig({
+/**
+ * Pages of each build. Mode "itch" (npm run build:itch) ships only the TV: itch.io hosts
+ * the shared screen, and phones open the Vercel page from the QR (.env.itch).
+ */
+function pages(mode: string): Record<string, string> {
+  if (mode === "itch") return { tv: resolve(__dirname, "tv.html") };
+  return {
+    phone: resolve(__dirname, "index.html"),
+    tv: resolve(__dirname, "tv.html"),
+    // Stores (itch, Play) ask for a public privacy page; same look as the game.
+    privacidad: resolve(__dirname, "privacidad.html"),
+  };
+}
+
+export default defineConfig(({ mode }) => ({
   define: { __LAN_HOST__: JSON.stringify(lanHost()) },
+  // itch.io serves the game from a sub-folder of its CDN: every URL must be relative.
+  base: mode === "itch" ? "./" : "/",
   // host: true = listen on the LAN so phones on the same Wi-Fi can open the page.
   server: { host: true, port: 5173 },
   build: {
-    rollupOptions: {
-      input: {
-        phone: resolve(__dirname, "index.html"),
-        tv: resolve(__dirname, "tv.html"),
-      },
-    },
+    outDir: mode === "itch" ? "dist-itch" : "dist",
+    rollupOptions: { input: pages(mode) },
   },
-});
+}));

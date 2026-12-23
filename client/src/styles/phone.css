@@ -178,3 +178,7 @@ button.quiet { background: none; color: var(--brass); padding-inline: 0.4rem; fo
   position: absolute; left: var(--edge-left); top: calc(var(--edge-top) + 5rem); pointer-events: none;
   font: 12px/1.4 ui-monospace, monospace; white-space: pre; background: rgb(0 0 0 / 0.6); padding: 4px 6px;
 }
+
+/* Quiet footer link: findable, but never competes with joining. */
+.privacy-link { margin-block-start: 1.5rem; text-align: center; font-size: .9rem; }
+#join .privacy-link a { color: var(--muted); font-size: inherit; }

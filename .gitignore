@@ -11,3 +11,5 @@ dist/
 
 # Playwright MCP screenshots/logs (local only)
 .playwright-mcp/
+client/dist-itch/
+client/itch/

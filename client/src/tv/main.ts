@@ -122,7 +122,9 @@ async function showHouse(map: MapPayload): Promise<void> {
 
 async function showJoinInfo(code: string): Promise<void> {
   // Published page: phones use the same public address as the TV. Only local dev needs the LAN IP.
-  const base = import.meta.env.DEV ? `${location.protocol}//${__LAN_HOST__}:${location.port}` : location.origin;
+  // VITE_PHONE_URL (.env.itch): the TV runs on itch.io, which only hosts the TV page, so phones go to Vercel.
+  const phoneUrl = import.meta.env.VITE_PHONE_URL;
+  const base = phoneUrl || (import.meta.env.DEV ? `${location.protocol}//${__LAN_HOST__}:${location.port}` : location.origin);
   const joinUrl = `${base}/?sala=${code}`;
   byId("code").textContent = code;
   byId("join-url").textContent = joinUrl;

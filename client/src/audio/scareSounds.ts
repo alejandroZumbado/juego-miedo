@@ -4,7 +4,7 @@ import type { ScareEvent, ScareType } from "../shared/types.ts";
 
 // Optional real recordings (CC0) override the synth: drop e.g. public/audio/sustos/portazo.mp3
 // and it's used automatically. Missing file = synthesized version (decision 2026-12-02 "mixto").
-const FILE_URL = (tipo: ScareType) => `/audio/sustos/${tipo}.mp3`;
+const FILE_URL = (tipo: ScareType) => `${import.meta.env.BASE_URL}audio/sustos/${tipo}.mp3`;
 const SYNTH: Record<ScareType, Sfx> = { golpe: knock, susurro: whisper, portazo: slam, apagon: powerDown, pasos: step };
 const ALL: ScareType[] = ["golpe", "susurro", "portazo", "apagon", "pasos"];
 // Scares must cut through the room bed.

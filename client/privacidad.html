@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111c18" />
+  <meta name="description" content="Qué datos usa Juego miedo y para qué." />
+  <link rel="icon" href="/icons/favicon.ico" sizes="48x48" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <title>Juego miedo · Privacidad</title>
+  <!-- Same base look as the game (baize, enamel, Grenze); built by Vite as its own page (vite.config.ts). -->
+  <link rel="stylesheet" href="/src/styles/main.css" />
+  <style>
+    /* Reading page, not a game screen: comfortable line length and system-size text. */
+    .policy { max-inline-size: 42rem; margin-inline: auto; padding: 2rem 1.25rem 4rem; font-size: 1.15rem; line-height: 1.55; }
+    .policy h1 { font-size: 2.2rem; margin-block-end: .5rem; }
+    .policy h2 { font-size: 1.4rem; margin-block: 2rem .5rem; color: var(--brass); }
+    .policy p, .policy li { margin-block: .5rem; }
+    .policy ul { list-style: disc; padding-inline-start: 1.4rem; }
+    .policy a { color: var(--brass); }
+    .policy .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main class="policy">
+    <!-- Facts below were checked against the code on 2026-12-23 (phone/deviceId.ts, shared/session.ts,
+         server/src/game/listing.ts). If the game starts storing or sending anything new, update this page. -->
+    <h1>Privacidad</h1>
+    <p class="muted">Última actualización: 23 de diciembre de 2026. Desarrollador: Drixwave. Contacto: <a href="mailto:aazv.ale@gmail.com">aazv.ale@gmail.com</a>.</p>
+
+    <p>Juego miedo es un juego de terror para jugar en grupo: la mansión se ve en una TV o computadora y cada jugador usa su celular. Para jugar no hace falta cuenta, correo ni contraseña.</p>
+
+    <h2>Edad</h2>
+    <p>El juego es para mayores de 16 años: tiene escenas y sonidos de miedo. No está pensado para menores de 16 ni recogemos datos a sabiendas de ellos.</p>
+
+    <h2>Qué datos usa el juego</h2>
+    <ul>
+      <li><strong>El nombre que escribes</strong> (hasta 16 letras). Lo ven los demás jugadores de tu partida y, si la casa está abierta, quien mire la lista de «Casas abiertas». Usa un apodo, no tu nombre real. Los nombres ofensivos se cambian por «Huésped».</li>
+      <li><strong>Un número al azar de tu celular.</strong> Se crea la primera vez que juegas y se guarda en tu navegador. Sirve para que la TV pueda sacar de la sala a un jugador y que ese celular no vuelva a entrar en esa partida. No dice quién eres ni qué teléfono tienes.</li>
+      <li><strong>El código de la sala</strong> y lo que haces en la partida (por dónde caminas, qué objetos llevas). Lo necesita el servidor para que el juego funcione.</li>
+    </ul>
+
+    <h2>Dónde se guardan y cuánto tiempo</h2>
+    <ul>
+      <li>En el servidor, los datos de la partida viven solo en memoria mientras la sala está abierta. Cuando la sala se cierra, se borran. No hay base de datos.</li>
+      <li>En tu navegador quedan: el número al azar, tus preferencias (sonido, voz del narrador, casa abierta) y, mientras la pestaña siga abierta, un permiso para volver a tu partida si se recarga la página. Puedes borrarlos cuando quieras borrando los datos del sitio en tu navegador.</li>
+    </ul>
+
+    <h2>Qué no hacemos</h2>
+    <ul>
+      <li>No mostramos anuncios.</li>
+      <li>No usamos cookies, analítica ni herramientas de seguimiento.</li>
+      <li>No vendemos ni compartimos tus datos.</li>
+      <li>No usamos el micrófono, la cámara ni tu ubicación.</li>
+    </ul>
+
+    <h2>Servicios que usamos</h2>
+    <p>Las páginas del juego se sirven desde Vercel y el servidor de partidas funciona en Render. Como cualquier sitio web, estos servicios pueden registrar datos técnicos de la conexión (como la dirección IP) para funcionar y protegerse. Eso lo hacen según sus propias políticas de privacidad. Las letras del juego y el código QR se cargan desde nuestras propias páginas, no desde otros sitios.</p>
+
+    <h2>Tus derechos</h2>
+    <p>Según dónde vivas, puedes pedir acceso a tus datos, que los corrijamos o que los borremos. Escríbenos a <a href="mailto:aazv.ale@gmail.com">aazv.ale@gmail.com</a>. Como no guardamos nada después de la partida y el número del celular es anónimo, es posible que no tengamos ningún dato tuyo; si es así, te lo diremos.</p>
+
+    <h2>Cambios</h2>
+    <p>Si el juego empieza a usar otros datos, cambiaremos esta página y la fecha de arriba antes de hacerlo.</p>
+
+    <p><a href="/">Volver al juego</a></p>
+  </main>
+</body>
+</html>

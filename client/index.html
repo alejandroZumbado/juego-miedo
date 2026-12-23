@@ -5,6 +5,11 @@
   <!-- viewport-fit=cover: draw under notches; main.css pads by the safe-area insets. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#111c18" />
+  <!-- PWA: each page installs as its own app (phone vs TV), icons from docs/store/graphics/make_web_icons.py. -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <title>Juego miedo · Jugador</title>
   <link rel="stylesheet" href="/src/styles/main.css" />
   <link rel="stylesheet" href="/src/styles/phone.css" />
@@ -36,6 +41,8 @@
         <button id="join-submit" type="submit">Entrar con el código</button>
       </details>
       <a id="see-houses" href="/" hidden>Ver casas abiertas</a>
+      <!-- Before joining: the name typed above is the only thing a player shares (see privacidad.html). -->
+      <p class="privacy-link"><a href="/privacidad.html">Privacidad</a></p>
     </form>
 
     <!-- In-game: full-screen 3D view with the HUD floating on top (see .play in main.css). -->
