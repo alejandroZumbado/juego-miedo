@@ -182,3 +182,5 @@ button.quiet { background: none; color: var(--brass); padding-inline: 0.4rem; fo
 /* Quiet footer link: findable, but never competes with joining. */
 .privacy-link { margin-block-start: 1.5rem; text-align: center; font-size: .9rem; }
 #join .privacy-link a { color: var(--muted); font-size: inherit; }
+/* The HUD lets touches through to the 3D view; this one button must catch them. */
+.hud-top .invite-open { pointer-events: auto; padding: 0.3rem 0.9rem; font-size: 1.05rem; }

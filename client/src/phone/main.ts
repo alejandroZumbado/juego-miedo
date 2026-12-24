@@ -11,6 +11,7 @@ import { PhonePlay } from "./play.ts";
 import { Entry } from "./entry.ts";
 import { CastPanel } from "./cast.ts";
 import { MySummary } from "./mySummary.ts";
+import { InviteDialog, phoneBase } from "../shared/invite.ts";
 import type { GameSummary, MansionView, PrivateUpdate } from "../shared/types.ts";
 
 const game = byId("game");
@@ -19,6 +20,10 @@ const session = new SavedSession("juego-miedo:jugador");
 let play: PhonePlay | null = null;
 
 const entry = new Entry(createGameClient(), (room) => startGame(room));
+const invite = new InviteDialog();
+const inviteButton = byId<HTMLButtonElement>("invite");
+// Before joining there's no house yet: share the game's front door.
+byId("share-game").addEventListener("click", () => void invite.open(phoneBase()));
 
 /** On page load: rejoin the previous seat if the page was reloaded or discarded. */
 async function tryResume(): Promise<void> {
@@ -39,6 +44,7 @@ function startGame(room: Room): void {
   play?.dispose();
   const cast = new CastPanel((id) => room.send("personaje", id));
   const night = new MySummary(room.sessionId);
+  inviteButton.onclick = () => void invite.open(phoneBase(), room.roomId);
   let lastView: MansionView | null = null;
   const current = new PhonePlay(room, (map) => {
     cast.setCatalog(map.personajes ?? []);
@@ -57,6 +63,8 @@ function startGame(room: Room): void {
     lastView = view;
     cast.setView(view, room.sessionId);
     night.sync(view.phase);
+    // Only while waiting: once the night starts, the joystick and the HUD need the room.
+    inviteButton.hidden = view.phase !== "espera";
   });
   room.onMessage("resumen", (summary: GameSummary) => {
     night.show(summary);

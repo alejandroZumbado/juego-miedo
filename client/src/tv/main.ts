@@ -15,6 +15,7 @@ import { NarratorVoice } from "./voice.ts";
 import { OpenDoor } from "./openDoor.ts";
 import { KickDialog } from "./kick.ts";
 import { setUpTools } from "./tools.ts";
+import { InviteDialog, inviteLink, phoneBase } from "../shared/invite.ts";
 import { AudioEngine } from "../audio/engine.ts";
 import { Ambience } from "../audio/ambience.ts";
 import type { GameSummary, MansionView, MapPayload, PlayerView } from "../shared/types.ts";
@@ -42,6 +43,7 @@ const narrator = new NarratorVoice({
 
 const door = new OpenDoor();
 const kick = new KickDialog();
+const invite = new InviteDialog();
 const stage = createStage();
 const house: { setMap(map: MapPayload): unknown; setView(view: MansionView): void } = stage ?? flatPlan();
 
@@ -123,10 +125,11 @@ async function showHouse(map: MapPayload): Promise<void> {
 async function showJoinInfo(code: string): Promise<void> {
   // Published page: phones use the same public address as the TV. Only local dev needs the LAN IP.
   // VITE_PHONE_URL (.env.itch): the TV runs on itch.io, which only hosts the TV page, so phones go to Vercel.
-  const phoneUrl = import.meta.env.VITE_PHONE_URL;
-  const base = phoneUrl || (import.meta.env.DEV ? `${location.protocol}//${__LAN_HOST__}:${location.port}` : location.origin);
-  const joinUrl = `${base}/?sala=${code}`;
+  const base = phoneBase(`${location.protocol}//${__LAN_HOST__}:${location.port}`);
+  const joinUrl = inviteLink(base, code);
   byId("code").textContent = code;
+  // For friends who aren't in the room: the same link, big, to copy or send (shared/invite.ts).
+  byId("invite").onclick = () => void invite.open(base, code);
   byId("join-url").textContent = joinUrl;
   await QRCode.toCanvas(byId<HTMLCanvasElement>("qr"), joinUrl, {
     width: 380,

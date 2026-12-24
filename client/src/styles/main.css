@@ -47,3 +47,25 @@ button:disabled { background: var(--baize); color: var(--muted); }
 .sanity { block-size: 6px; border-radius: 3px; background: rgb(0 0 0 / 0.55); overflow: hidden; }
 .sanity::before { content: ""; display: block; block-size: 100%; inline-size: calc(var(--level, 1) * 100%); background: var(--enamel); }
 .sanity.low::before { background: var(--alert); }
+
+/* "Invitar" panel, TV and phone (shared/invite.ts). The QR is the point: as big as the screen allows. */
+.invite-dialog {
+  inline-size: min(92vw, 30rem); max-block-size: 94dvh; overflow-y: auto; padding: 1.2rem 1.4rem;
+  border: 0; border-block-start: 0.4rem solid var(--brass); border-radius: 3px;
+  background: var(--baize-deep); color: var(--enamel); text-align: center;
+}
+.invite-dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+.invite-dialog h2 { margin: 0 0 0.8rem; font-size: 1.5rem; }
+.invite-qr { display: block; margin-inline: auto; inline-size: min(100%, 60dvh, 22rem) !important; block-size: auto !important; border-radius: 3px; }
+/* Long URL: break anywhere rather than overflow the panel on a narrow phone. */
+.invite-link { display: block; margin-block: 0.8rem; font-size: 1.05rem; overflow-wrap: anywhere; user-select: all; }
+.invite-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+.invite-actions button:not(.small) { padding-inline: 1.2rem; }
+.invite-feedback { min-block-size: 1.4em; margin: 0.6rem 0 0; color: var(--muted); }
+/* Phone on its side: QR on the left, link and buttons on the right, so nothing hides below the fold. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .invite-dialog { inline-size: min(94vw, 40rem); grid-template-columns: auto minmax(0, 1fr); column-gap: 1.2rem; align-items: center; }
+  /* Only when open: a closed dialog must stay display:none. */
+  .invite-dialog[open] { display: grid; }
+  .invite-qr { grid-row: 1 / span 4; inline-size: min(80dvh, 16rem) !important; }
+}

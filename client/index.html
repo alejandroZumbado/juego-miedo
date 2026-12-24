@@ -42,7 +42,7 @@
       </details>
       <a id="see-houses" href="/" hidden>Ver casas abiertas</a>
       <!-- Before joining: the name typed above is the only thing a player shares (see privacidad.html). -->
-      <p class="privacy-link"><a href="/privacidad.html">Privacidad</a></p>
+      <p class="privacy-link"><button id="share-game" type="button" class="quiet">Compartir juego</button> · <a href="/privacidad.html">Privacidad</a></p>
     </form>
 
     <!-- In-game: full-screen 3D view with the HUD floating on top (see .play in main.css). -->
@@ -54,6 +54,8 @@
         <p id="who" class="who"></p>
         <div id="sanity" class="sanity"></div>
         <p id="phase" class="phase"></p>
+        <!-- Lobby only (phone/main.ts): bring a friend who isn't in front of the TV. -->
+        <button id="invite" type="button" class="small invite-open" hidden>Invitar a otro</button>
         <p id="objective" class="objective" role="status"></p>
         <p id="conn" class="error" role="alert"></p>
         <p id="loading" class="muted" role="status" hidden>Cargando la mansión…</p>

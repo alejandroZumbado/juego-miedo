@@ -171,3 +171,6 @@ button.small[aria-pressed="true"] { background: var(--brass); color: var(--ink);
   .tv:not([data-phase="espera"]) { block-size: auto; grid-template: "narration" auto "map" 45vh "feed" auto "side" auto "bells" auto / minmax(0, 1fr); }
   .bells { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+/* Inviting is for the lobby; in the night the side panel belongs to the players' list. */
+.tv:not([data-phase="espera"]) .invite-open { display: none; }
+.tv .invite-open { justify-self: start; }
