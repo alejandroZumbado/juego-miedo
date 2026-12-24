@@ -7,7 +7,7 @@
   <meta name="description" content="Qué datos usa Juego miedo y para qué." />
   <link rel="icon" href="/icons/favicon.ico" sizes="48x48" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <title>Juego miedo · Privacidad</title>
+  <title>Juego miedo · Privacidad / Privacy</title>
   <!-- Same base look as the game (baize, enamel, Grenze); built by Vite as its own page (vite.config.ts). -->
   <link rel="stylesheet" href="/src/styles/main.css" />
   <style>
@@ -22,48 +22,92 @@
   </style>
 </head>
 <body>
-  <main class="policy">
-    <!-- Facts below were checked against the code on 2026-12-23 (phone/deviceId.ts, shared/session.ts,
-         server/src/game/listing.ts). If the game starts storing or sending anything new, update this page. -->
-    <h1>Privacidad</h1>
-    <p class="muted">Última actualización: 23 de diciembre de 2026. Desarrollador: Drixwave. Contacto: <a href="mailto:aazv.ale@gmail.com">aazv.ale@gmail.com</a>.</p>
+<main class="policy">
+<nav><a href="#es">Español</a> · <a href="#en" lang="en">English</a></nav>
+<!-- Same text as the live page (published 2026-12-24). Keep it true to the code (phone/deviceId.ts, shared/session.ts,
+     server/src/game/listing.ts) and edit BOTH languages when the game stores or sends anything new. -->
+<article id="es" lang="es">
+<h1>Política de privacidad de Juego miedo</h1>
+<p>Última actualización: 24 de diciembre de 2026. Desarrollador: Drixwave. Contacto: <a href="mailto:aazv.ale@gmail.com">aazv.ale@gmail.com</a>.</p>
+<p>Juego miedo es un juego de terror para jugar en grupo: la mansión se ve en una TV o computadora y cada jugador usa su celular. No hace falta cuenta, correo ni contraseña. No tiene anuncios ni analítica.</p>
 
-    <p>Juego miedo es un juego de terror para jugar en grupo: la mansión se ve en una TV o computadora y cada jugador usa su celular. Para jugar no hace falta cuenta, correo ni contraseña.</p>
+<h2>Edad</h2>
+<p>El juego es para mayores de 16 años: tiene escenas y sonidos de miedo. No recogemos a sabiendas datos de menores de 16.</p>
 
-    <h2>Edad</h2>
-    <p>El juego es para mayores de 16 años: tiene escenas y sonidos de miedo. No está pensado para menores de 16 ni recogemos datos a sabiendas de ellos.</p>
+<h2>Qué datos usa el juego</h2>
+<ul>
+<li><strong>El nombre que escribes</strong> (hasta 16 letras). Lo ven los demás jugadores de tu partida. Usa un apodo, no tu nombre real. Los nombres ofensivos se cambian por uno neutral.</li>
+<li><strong>Un número al azar de tu celular.</strong> Se crea la primera vez que juegas y se guarda en tu navegador. Sirve para que un celular que la TV sacó no vuelva a entrar en esa partida. No dice quién eres ni qué teléfono tienes.</li>
+<li><strong>El código de la sala</strong> y lo que haces en la partida (por dónde caminas, qué objetos llevas). El servidor lo necesita para que el juego funcione. Si la casa está abierta, cualquiera puede ver en la lista «Casas abiertas» su código, el apodo del primer jugador y cuántos son.</li>
+</ul>
 
-    <h2>Qué datos usa el juego</h2>
-    <ul>
-      <li><strong>El nombre que escribes</strong> (hasta 16 letras). Lo ven los demás jugadores de tu partida y, si la casa está abierta, quien mire la lista de «Casas abiertas». Usa un apodo, no tu nombre real. Los nombres ofensivos se cambian por «Huésped».</li>
-      <li><strong>Un número al azar de tu celular.</strong> Se crea la primera vez que juegas y se guarda en tu navegador. Sirve para que la TV pueda sacar de la sala a un jugador y que ese celular no vuelva a entrar en esa partida. No dice quién eres ni qué teléfono tienes.</li>
-      <li><strong>El código de la sala</strong> y lo que haces en la partida (por dónde caminas, qué objetos llevas). Lo necesita el servidor para que el juego funcione.</li>
-    </ul>
+<h2>Dónde se guardan y cuánto tiempo</h2>
+<ul>
+<li><strong>En el servidor:</strong> solo en memoria, mientras la sala está abierta. Cuando se cierra, se borran. No hay base de datos.</li>
+<li><strong>En tu navegador:</strong> el número al azar, tus preferencias (sonido, voz del narrador, casa abierta) y, mientras la pestaña siga abierta, un permiso para volver a tu partida si se recarga la página.</li>
+</ul>
 
-    <h2>Dónde se guardan y cuánto tiempo</h2>
-    <ul>
-      <li>En el servidor, los datos de la partida viven solo en memoria mientras la sala está abierta. Cuando la sala se cierra, se borran. No hay base de datos.</li>
-      <li>En tu navegador quedan: el número al azar, tus preferencias (sonido, voz del narrador, casa abierta) y, mientras la pestaña siga abierta, un permiso para volver a tu partida si se recarga la página. Puedes borrarlos cuando quieras borrando los datos del sitio en tu navegador.</li>
-    </ul>
+<h2>Invitaciones</h2>
+<p>El enlace y el QR llevan solo el código de la sala. Tú eliges a quién se los mandas.</p>
 
-    <h2>Qué no hacemos</h2>
-    <ul>
-      <li>No mostramos anuncios.</li>
-      <li>No usamos cookies, analítica ni herramientas de seguimiento.</li>
-      <li>No vendemos ni compartimos tus datos.</li>
-      <li>No usamos el micrófono, la cámara ni tu ubicación.</li>
-    </ul>
+<h2>Voz del narrador</h2>
+<p>La TV usa la voz que trae tu navegador. Según el navegador, el texto del narrador, que puede incluir tu apodo, puede procesarse en los servidores de su fabricante. Puedes apagar la voz en la TV. El juego no usa el micrófono, la cámara ni tu ubicación.</p>
 
-    <h2>Servicios que usamos</h2>
-    <p>Las páginas del juego se sirven desde Vercel y el servidor de partidas funciona en Render. Como cualquier sitio web, estos servicios pueden registrar datos técnicos de la conexión (como la dirección IP) para funcionar y protegerse. Eso lo hacen según sus propias políticas de privacidad. Las letras del juego y el código QR se cargan desde nuestras propias páginas, no desde otros sitios.</p>
+<h2>Servicios que usamos</h2>
+<p>Las páginas se sirven desde Vercel y el servidor de partidas funciona en Render. La pantalla de TV también puede publicarse en itch.io. Como cualquier sitio web, pueden registrar datos técnicos de la conexión (como la dirección IP) según sus políticas: <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, <a href="https://render.com/privacy">Render</a>, <a href="https://itch.io/docs/legal/privacy-policy">itch.io</a>. No vendemos tus datos.</p>
 
-    <h2>Tus derechos</h2>
-    <p>Según dónde vivas, puedes pedir acceso a tus datos, que los corrijamos o que los borremos. Escríbenos a <a href="mailto:aazv.ale@gmail.com">aazv.ale@gmail.com</a>. Como no guardamos nada después de la partida y el número del celular es anónimo, es posible que no tengamos ningún dato tuyo; si es así, te lo diremos.</p>
+<h2 id="borrar-datos">Cómo borrar tus datos</h2>
+<p>Cierra la sala para borrar los datos de la partida. Borra los datos del sitio en tu navegador para eliminar el resto. No guardamos nada más.</p>
 
-    <h2>Cambios</h2>
-    <p>Si el juego empieza a usar otros datos, cambiaremos esta página y la fecha de arriba antes de hacerlo.</p>
+<h2>Tus derechos</h2>
+<p>Según dónde vivas, puedes pedir acceso a tus datos, su corrección o su eliminación, u oponerte a su uso. Escríbenos a <a href="mailto:aazv.ale@gmail.com">aazv.ale@gmail.com</a>.</p>
 
-    <p><a href="/">Volver al juego</a></p>
-  </main>
+<h2>Cambios</h2>
+<p>Si esta política cambia, publicaremos la nueva versión en esta página con su fecha.</p>
+</article>
+
+<hr>
+
+<article id="en" lang="en">
+<h1>Juego miedo privacy policy</h1>
+<p>Last updated: December 24, 2026. Developer: Drixwave. Contact: <a href="mailto:aazv.ale@gmail.com">aazv.ale@gmail.com</a>.</p>
+<p>Juego miedo is a horror game for groups: the mansion is shown on a TV or computer and each player uses their phone. It needs no account, email or password. It has no ads and no analytics.</p>
+
+<h2>Age</h2>
+<p>The game is for people aged 16 and over: it has scary scenes and sounds. We do not knowingly collect data from anyone under 16.</p>
+
+<h2>Data the game uses</h2>
+<ul>
+<li><strong>The name you type</strong> (up to 16 letters). The other players in your match can see it. Use a nickname, not your real name. Offensive names are changed to a neutral one.</li>
+<li><strong>A random number for your phone.</strong> It is created the first time you play and stored in your browser. It keeps a phone that was removed by the TV from rejoining that match. It does not say who you are or which phone you have.</li>
+<li><strong>The room code</strong> and what you do in the match (where you walk, which items you carry). The server needs it to run the game. If the house is open, anyone looking at the “Casas abiertas” (open houses) list can see its code, the first player's nickname and how many players there are.</li>
+</ul>
+
+<h2>Where it is stored and for how long</h2>
+<ul>
+<li><strong>On the server:</strong> only in memory, while the room is open. When it closes, the data is deleted. There is no database.</li>
+<li><strong>In your browser:</strong> the random number, your preferences (sound, narrator voice, open house) and, while the tab stays open, a permit to return to your match if the page reloads.</li>
+</ul>
+
+<h2>Invites</h2>
+<p>The link and QR code carry only the room code. You choose who gets them.</p>
+
+<h2>Narrator voice</h2>
+<p>The TV uses the voice built into your browser. Depending on the browser, the narrator's text, which may include your nickname, may be processed on its maker's servers. You can turn the voice off on the TV. The game does not use the microphone, the camera or your location.</p>
+
+<h2>Services we use</h2>
+<p>The pages are served by Vercel and the match server runs on Render. The TV screen may also be published on itch.io. Like any website, they may log technical connection data (such as the IP address) under their policies: <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, <a href="https://render.com/privacy">Render</a>, <a href="https://itch.io/docs/legal/privacy-policy">itch.io</a>. We do not sell your data.</p>
+
+<h2 id="delete-data">How to delete your data</h2>
+<p>Close the room to delete the match data. Clear the site's data in your browser to remove the rest. We store nothing else.</p>
+
+<h2>Your rights</h2>
+<p>Depending on where you live, you can ask to access, correct or delete your data, or object to its use. Write to <a href="mailto:aazv.ale@gmail.com">aazv.ale@gmail.com</a>.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, we will post the new version on this page with its date.</p>
+</article>
+<p><a href="/">Volver al juego</a> · <a href="/" lang="en">Back to the game</a></p>
+</main>
 </body>
 </html>
