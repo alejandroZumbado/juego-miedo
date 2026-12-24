@@ -32,6 +32,8 @@ export const SEAT_EXPIRED = 524;
 
 // Colyseus' "that room doesn't exist or is full" (MATCHMAKE_INVALID_ROOM_ID).
 const NO_SUCH_ROOM = 522;
+// Without internet behind the router the request hangs. Longer than Render takes to wake up (~30 s).
+const SERVER_ANSWER_MS = 40_000;
 
 /**
  * Why a phone couldn't enter. A wrong code needs its own path: Colyseus answers it with HTTP 522,
@@ -39,17 +41,25 @@ const NO_SUCH_ROOM = 522;
  * generic network error. If the server does answer something else, the code was the problem.
  */
 export async function joinErrorMessage(err: unknown): Promise<string> {
-  const code = (err as { code?: unknown } | null)?.code;
-  // Anything the server itself refused carries a number; the SDK wraps fetch failures without one.
-  const networkError = typeof code !== "number";
-  if (code === NO_SUCH_ROOM || (networkError && (await serverAnswers()))) return "No hay una sala con ese código, o ya está llena.";
-  return networkError ? "No hay conexión con el servidor. Revisa tu internet e intenta otra vez." : errorMessage(err);
+  if (await noSuchRoom(err)) return "No hay una sala con ese código, o ya está llena.";
+  return isNetworkError(err) ? "No hay conexión con el servidor. Revisa tu internet e intenta otra vez." : errorMessage(err);
+}
+
+/** Whether a failed join by code means the room isn't there (see joinErrorMessage for why it has to ask). */
+export async function noSuchRoom(err: unknown): Promise<boolean> {
+  if ((err as { code?: unknown } | null)?.code === NO_SUCH_ROOM) return true;
+  return isNetworkError(err) && (await serverAnswers());
+}
+
+/** Anything the server itself refused carries a number; the SDK wraps fetch failures without one. */
+function isNetworkError(err: unknown): boolean {
+  return typeof (err as { code?: unknown } | null)?.code !== "number";
 }
 
 async function serverAnswers(): Promise<boolean> {
   try {
     // no-cors: only whether it answers matters, not what.
-    await fetch(serverUrl(), { mode: "no-cors", cache: "no-store" });
+    await fetch(serverUrl(), { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(SERVER_ANSWER_MS) });
     return true;
   } catch {
     return false;

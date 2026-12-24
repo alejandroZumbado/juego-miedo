@@ -192,7 +192,7 @@ export class MansionRoom extends Room<{ state: MansionState }> {
     this.keptSeats.delete(client.sessionId);
     if (client.sessionId === this.tvSessionId) {
       // Room keeps running so phones don't lose progress; a TV that comes back
-      // late (after the window) has to create a new room for now.
+      // late (after the window) joins again by code (client/src/tv/houseLink.ts).
       this.tvSessionId = null;
       this.tvConnected = false;
       this.updateListing();

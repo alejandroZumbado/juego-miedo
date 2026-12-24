@@ -117,8 +117,8 @@ export class World3D {
     this.props?.gust(event.x, event.z);
   }
 
-  /** Where you are looking from (your avatar, or the monster while you steer it): ears go here. */
-  viewerPosition(): THREE.Vector3 | null {
+  /** Where you are looking from: your avatar, or the monster while you steer it. Ears stay in the body (phone/play.ts). */
+  private viewerPosition(): THREE.Vector3 | null {
     return this.asMonster ? this.monster.root.position : this.ownPosition();
   }
 

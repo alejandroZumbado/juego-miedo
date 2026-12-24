@@ -1,3 +1,4 @@
+import type { Room } from "@colyseus/sdk";
 import QRCode from "qrcode";
 import { createGameClient, errorMessage } from "../shared/net.ts";
 import { byId, el } from "../shared/dom.ts";
@@ -13,6 +14,7 @@ import { TvStage } from "./stage.ts";
 import { BellBoard } from "./bells.ts";
 import { NarratorVoice } from "./voice.ts";
 import { OpenDoor } from "./openDoor.ts";
+import { HouseLink } from "./houseLink.ts";
 import { KickDialog } from "./kick.ts";
 import { setUpTools } from "./tools.ts";
 import { InviteDialog, inviteLink, phoneBase } from "../shared/invite.ts";
@@ -65,51 +67,65 @@ function flatPlan(): FloorMap {
   return new FloorMap(canvas);
 }
 
-async function start(): Promise<void> {
-  try {
-    const client = createGameClient();
-    // Reloading the TV must NOT create a new room: phones would be stranded in the old one.
-    const room = (await session.resume(client)) ?? (await client.create("mansion", { role: "tv", open: OpenDoor.remembered() }));
-    session.track(room);
-    // The TV sits untouched for long stretches; without this it dims/sleeps mid-game.
-    void keepScreenOn();
-    door.onToggle = (open) => room.send("abierta", open);
-    kick.onKick = (sessionId) => room.send("sacar", sessionId);
-    byId("start").onclick = () => room.send("empezar");
-    byId("again").onclick = () => room.send("otraVez");
-    setUpTools(byId("tools"), (order) => room.send("monstruo", order));
-    await showJoinInfo(room.roomId);
-    room.onStateChange((state) => render(state.toJSON() as MansionView));
-    room.onDrop(() => (status.textContent = "Conexión perdida. Reconectando…"));
-    room.onReconnect(() => {
-      status.textContent = "";
-      room.send("listo");
-    });
-    room.onLeave(() => {
-      session.clear();
-      status.textContent = "Se perdió la sala. Recarga la página para crear una nueva.";
-    });
-    room.onMessage("campana", (zoneId: string) => {
-      bells.ring(zoneId);
-      stage?.scare(zoneId);
-    });
-    room.onMessage("locucion", (line: string) => narrator.say(line));
-    room.onMessage("resumen", (summary: GameSummary) => {
-      reveal.show(summary);
-      if (lastView) reveal.sync(lastView.phase);
-    });
-    listenFloorPlan(room, (map) => {
-      // The catalog (character names/colors) comes with the plan; a resumed TV may already
-      // have drawn the list without it, and a quiet game sends no new state to redraw it.
-      lastPlayersKey = "";
-      if (lastView) render(lastView);
-      void showHouse(map);
-    });
-    // Only now that every handler exists: the server answers with the floor plan.
+const link = new HouseLink(createGameClient(), session, {
+  onRoom: enterHouse,
+  onLost: () => (status.textContent = "Sin conexión. Esta pantalla volverá sola a la casa cuando haya internet."),
+  onBack: (room) => {
+    status.textContent = "";
     room.send("listo");
+  },
+  onGone: () => offerNewHouse("Esta casa ya no existe. Abre otra y vuelvan a entrar con el código nuevo.", "Abrir otra casa"),
+});
+
+async function start(): Promise<void> {
+  door.onToggle = (open) => link.send("abierta", open);
+  kick.onKick = (sessionId) => link.send("sacar", sessionId);
+  byId("start").onclick = () => link.send("empezar");
+  byId("again").onclick = () => link.send("otraVez");
+  setUpTools(byId("tools"), (order) => link.send("monstruo", order));
+  // The TV sits untouched for long stretches; without this it dims/sleeps mid-game.
+  void keepScreenOn();
+  try {
+    await link.open({ open: OpenDoor.remembered() });
   } catch (err) {
-    status.textContent = `Error: ${errorMessage(err)}`;
+    offerNewHouse(`No se pudo abrir la casa: ${errorMessage(err)}`, "Intentar otra vez");
   }
+}
+
+/** Runs again with each new connection to the house, so everything here belongs to `room`. */
+function enterHouse(room: Room): void {
+  status.textContent = "";
+  room.onStateChange((state) => render(state.toJSON() as MansionView));
+  room.onMessage("campana", (zoneId: string) => {
+    bells.ring(zoneId);
+    stage?.scare(zoneId);
+  });
+  room.onMessage("locucion", (line: string) => narrator.say(line));
+  room.onMessage("resumen", (summary: GameSummary) => {
+    reveal.show(summary);
+    if (lastView) reveal.sync(lastView.phase);
+  });
+  listenFloorPlan(room, (map) => {
+    // The catalog (character names/colors) comes with the plan; a resumed TV may already
+    // have drawn the list without it, and a quiet game sends no new state to redraw it.
+    lastPlayersKey = "";
+    if (lastView) render(lastView);
+    void showHouse(map);
+  });
+  // Only now that every handler exists: the server answers with the floor plan.
+  room.send("listo");
+  showJoinInfo(room.roomId).catch((err: unknown) => (status.textContent = `Error: ${errorMessage(err)}`));
+}
+
+/** Way out when this screen has no house. Reloading starts clean: nothing of the old house stays drawn. */
+function offerNewHouse(message: string, label: string): void {
+  status.textContent = message;
+  const button = byId<HTMLButtonElement>("new-house");
+  button.textContent = label;
+  button.hidden = false;
+  button.onclick = () => location.reload();
+  // A TV remote starts from the focused element.
+  button.focus();
 }
 
 async function showHouse(map: MapPayload): Promise<void> {
@@ -136,7 +152,6 @@ async function showJoinInfo(code: string): Promise<void> {
     margin: 2,
     color: { dark: "#1f1a16", light: "#efe6d0" },
   });
-  status.textContent = "";
 }
 
 byId("eyes-big").addEventListener("click", (event) => {

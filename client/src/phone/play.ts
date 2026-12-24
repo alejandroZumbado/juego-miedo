@@ -174,11 +174,15 @@ export class PhonePlay {
     this.sender.update(dt, { dx: dir.x, dz: dir.y, facing: this.facing });
   }
 
-  /** Ears follow your rendered avatar; the bed follows the room the SERVER says you're in. */
+  /**
+   * Ears follow your rendered avatar; the bed follows the room the SERVER says you're in.
+   * Steering the monster changes nothing here: people play without headphones, and a phone that
+   * sounds like another room than its neighbours' would give the traitor away.
+   */
   private updateAudio(): void {
-    const pos = this.world.viewerPosition();
+    const pos = this.world.ownPosition();
     if (pos) this.audio.setListener(pos.x, pos.z);
-    const zone = this.asMonster ? this.view?.monster.zone : this.view?.players[this.room.sessionId]?.zone;
+    const zone = this.view?.players[this.room.sessionId]?.zone;
     const ambience = zone ? this.ambienceByZone.get(zone) : undefined;
     if (ambience) this.ambience.set(ambience);
   }
